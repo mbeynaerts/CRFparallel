@@ -12,7 +12,8 @@ construct_spline <- function(
   knot.margin = 0.001
 ) {
   # Create knot sequence for spline ----
-  nk <- dim - degree - 1 # Number of "interior" knots (internal + boundary)
+  # nk <- dim - degree + 1 # Number of "interior" knots (internal + boundary) for B(!!!!!!)-splines
+  nk <- dim # Number of "interior" knots (internal + boundary) for natural splines
 
   # Make sure knot placement is within observed region
   xl <- min(t)
@@ -50,6 +51,7 @@ construct_spline <- function(
     knots = internal_knots,
     Boundary.knots = boundary.knots
   )
+  stopifnot(dim == ncol(X))
   df <- ncol(X)
   # X <- splines::splineDesign(knots, t, degree + 1)
 
