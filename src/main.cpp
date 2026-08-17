@@ -1,6 +1,5 @@
 #include <RcppArmadillo.h>
 #include <RcppParallel.h>
-#include "helpers.h"
 
 using namespace Rcpp;
 using namespace RcppParallel;
