@@ -3,7 +3,7 @@ class_coefficients <- S7::new_class(
   properties = list(
     coefficients = class_vector,
     label = new_property(class_vector, getter = function(self) {
-      paste0("beta", 1:lenght(self@coefficients))
+      paste0("beta", 1:length(self@coefficients))
     })
   ),
   constructor = function(coef) {
