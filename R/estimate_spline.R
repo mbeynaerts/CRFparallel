@@ -98,15 +98,16 @@ estimate_spline <- function(
 
   if (progress) {
     cli::cli_progress_bar(
-      format = "{pb_spin} Running iteration {pb_current}",
-      format_done = "{symbol$pointer} Converged in {pb_current} iterations",
-      format_failed = "{symbol$cross} Failed after {pb_current} iterations",
+      format = "{cli::pb_spin} Running iteration {cli::pb_current}",
+      format_done = "Converged in {cli::pb_current} iterations",
+      format_failed = "Failed after {cli::pb_current} iterations",
       total = efs.control$maxiter,
       clear = FALSE
     )
   }
 
   converged <- FALSE
+  stop_reason <- NULL
   for (iter in 1:efs.control$maxiter) {
     l0 <- fit$REML
 
@@ -235,22 +236,22 @@ estimate_spline <- function(
       old.ll <- fit$ll
     } else {
       if (abs(old.ll - fit$ll) < efs.control$ll.tol) {
-        if (progress) {
-          cli::cli_progress_done(result = "done")
-          cli::cli_alert_info("Log-likelihood not changing")
-        }
+        stop_reason <- "Log-likelihood not changing"
         converged <- TRUE
         break
       } # if (abs(old.ll-fit$ll)<100*eps*abs(fit$ll))
       old.ll <- fit$ll
     }
-
-    if (progress) {
-      cli::cli_progress_done(
-        result = if (converged) "done" else "failed"
-      )
-    }
   } # End of for loop
+
+  if (progress) {
+    cli::cli_progress_done(
+      result = if (converged) "done" else "failed"
+    )
+    if (!is.null(stop_reason)) {
+      cli::cli_alert_info(stop_reason)
+    }
+  }
 
   # final$coefficients <- fit$beta
   # final$fitted.values <- as.vector(final$model.matrix %*% fit$beta)
