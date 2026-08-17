@@ -12,7 +12,7 @@ construct_spline <- function(
   knot.margin = 0.001
 ) {
   # Create knot sequence for spline ----
-  nk <- dim - degree + 1 # Number of "interior" knots (internal + boundary)
+  nk <- dim - degree - 1 # Number of "interior" knots (internal + boundary)
 
   # Make sure knot placement is within observed region
   xl <- min(t)
