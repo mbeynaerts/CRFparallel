@@ -1,4 +1,5 @@
 CXX_STD = CXX11
+PKG_CPPFLAGS += -DRCPP_ARMADILLO_RETURN_ANYVEC_AS_VECTOR
 
 # Find paths for headers
 PKG_CXXFLAGS = $(SHLIB_OPENMP_CXXFLAGS) $(shell "${R_HOME}/bin/Rscript" -e "RcppParallel::CxxFlags()")
