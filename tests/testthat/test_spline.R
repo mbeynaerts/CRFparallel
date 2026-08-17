@@ -10,9 +10,13 @@ test_that("risk sets count observations above both margins", {
   x <- c(4, 1, 3, 2)
   y <- c(1, 4, 2, 3)
 
-  expected <- outer(seq_along(x), seq_along(y), Vectorize(function(j, i) {
-    sum(x >= x[j] & y >= y[i])
-  }))
+  expected <- outer(
+    seq_along(x),
+    seq_along(y),
+    Vectorize(function(j, i) {
+      sum(x >= x[j] & y >= y[i])
+    })
+  )
 
   expect_equal(CRFparallel:::riskset_fast(x, y), expected)
 })
