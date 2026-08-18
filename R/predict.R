@@ -11,12 +11,10 @@ S7::method(predict, CRFpoly) <- function(
 ) {
   interval <- match.arg(interval)
   d <- object@degree
-  beta <- rep(0, (d + 1)^2)
-  beta[object@model.matrix@idx] <- object@coefficients@coefficients
 
   if (missing(new_data) || is.null(new_data)) {
     pred <- object@fitted.values
-    X <- object@model.matrix@model.matrix
+    X <- object@model.matrix@model.matrix[, object@model.matrix@idx]
   } else {
     if (!is.data.frame(new_data)) {
       stop("New data must be a data frame.")
@@ -35,8 +33,8 @@ S7::method(predict, CRFpoly) <- function(
     X2 <- model.matrix(
       ~ poly(new_data[[2]], degree = d, raw = TRUE, simple = TRUE)
     )
-    X <- row_kron(X1, X2)
-    pred <- X %*% beta
+    X <- row_kron(X1, X2)[, object@model.matrix@idx]
+    pred <- X %*% object@coefficients@coefficients
   }
 
   if (!log) {
