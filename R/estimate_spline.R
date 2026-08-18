@@ -85,7 +85,7 @@ estimate_spline <- function(
   }
 
   fit <- efsud_fit(
-    start = rep(1, ncoef),
+    start = nleqslv.control$start,
     X1 = obj1$X,
     X2 = obj2$X,
     datalist = datalist,
