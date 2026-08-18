@@ -34,6 +34,36 @@ test_that("spline penalties match constructed natural spline basis", {
   expect_equal(dim(obj$S), c(ncol(obj$X), ncol(obj$X)))
 })
 
+test_that("integrated spline penalty constructs without band chol failure", {
+  x <- seq(1, 10, length.out = 20)
+  obj <- CRFparallel:::construct_spline(
+    t = x,
+    delta = rep(1, length(x)),
+    dim = 10,
+    degree = 3,
+    type = "bs"
+  )
+
+  expect_equal(dim(obj$D), c(ncol(obj$X), ncol(obj$X)))
+  expect_equal(dim(obj$S), c(ncol(obj$X), ncol(obj$X)))
+})
+
+test_that("band helpers match mgcv", {
+  testthat::skip_if_not_installed("mgcv")
+
+  A <- matrix(seq_len(20), 4, 5)
+  for (k in -3:4) {
+    expect_equal(CRFparallel:::sdiag_cpp(A, k), mgcv::sdiag(A, k))
+  }
+
+  B <- matrix(0, 3, 6)
+  B[1, ] <- 4
+  B[2, 1:5] <- 0.5
+  B[3, 1:4] <- 0.1
+
+  expect_equal(CRFparallel:::band_chol_cpp(B), mgcv::bandchol(B))
+})
+
 test_that("tensor penalties match tensor coefficient count", {
   x <- seq(1, 10, length.out = 20)
   obj1 <- CRFparallel:::construct_spline(x, rep(1, length(x)), dim = 10)
