@@ -60,21 +60,39 @@ arma::mat row_kron(const arma::mat& X, const arma::mat& Y) {
 
 // [[Rcpp::export]]
 arma::mat band_chol_cpp(arma::mat B) {
-    // Armadillo's chol() can handle banded matrices if you 
-    // provide the full matrix, but for memory efficiency with
-    // large banded matrices, we use the 'trimatu' or 'trimatl' wrappers.
-    
-    // If B is already in the compact banded format (k x n):
-    // It's often better to reconstruct or use a Sparse matrix if k << n.
-    // However, for a direct port of your logic:
-    
-    arma::mat R;
-    bool success = arma::chol(R, B);
-    
-    if (!success) {
-        Rcpp::stop("Decomposition failed: matrix is not positive definite.");
+    int k = B.n_rows;
+    int n = B.n_cols;
+    arma::mat R(k, n, arma::fill::zeros);
+
+    for (int j = 0; j < n; ++j) {
+        double ss = 0.0;
+        int m0 = std::max(0, j - k + 1);
+        for (int m = m0; m < j; ++m) {
+            int dj = j - m;
+            ss += R(dj, m) * R(dj, m);
+        }
+
+        double rjj2 = B(0, j) - ss;
+        if (rjj2 <= 0.0) {
+            Rcpp::stop("not positive definite");
+        }
+        R(0, j) = std::sqrt(rjj2);
+
+        int max_d = std::min(k - 1, n - j - 1);
+        for (int d = 1; d <= max_d; ++d) {
+            int l = j + d;
+            ss = 0.0;
+            for (int m = m0; m < j; ++m) {
+                int dj = j - m;
+                int dl = l - m;
+                if (dl < k) {
+                    ss += R(dj, m) * R(dl, m);
+                }
+            }
+            R(d, j) = (B(d, j) - ss) / R(0, j);
+        }
     }
-    
+
     return R;
 }
 
