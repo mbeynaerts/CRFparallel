@@ -35,5 +35,6 @@ Roxygen: list(markdown = TRUE)
 RoxygenNote: 8.0.0
 Config/build/compilation-database: true
 Suggests: 
+    mgcv,
     testthat (>= 3.0.0)
 Config/testthat/edition: 3
