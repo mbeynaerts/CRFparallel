@@ -99,8 +99,8 @@ estimate_spline <- function(
   if (progress) {
     cli::cli_progress_bar(
       format = "{cli::pb_spin} Running iteration {cli::pb_current}",
-      format_done = "Converged in {cli::pb_current} iterations", # FIXME Always says converged in 100 iterations
-      format_failed = "Failed after {cli::pb_current} iterations",
+      format_done = "Converged in {iter} iterations",
+      format_failed = "Failed after {iter} iterations",
       total = efs.control$maxiter,
       clear = FALSE
     )
@@ -262,7 +262,7 @@ estimate_spline <- function(
   # final$reml <- fit$REML
 
   if (progress) {
-    cli::cli_progress_step("Creating output")
+    output_progress <- cli::cli_progress_step("Creating output")
   }
 
   final <- CRFspline(
@@ -279,6 +279,7 @@ estimate_spline <- function(
   )
 
   if (progress) {
+    cli::cli_progress_done(id = output_progress)
     cli::cli_alert("Finished at {Sys.time()}")
   }
 
