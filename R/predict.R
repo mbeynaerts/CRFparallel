@@ -11,9 +11,8 @@ S7::method(predict, CRFpoly) <- function(
 ) {
   interval <- match.arg(interval)
   d <- object@degree
-  coef <- object@coefficients@coefficients
   beta <- rep(0, (d + 1)^2)
-  beta[object@model.matrix@idx] <- coef
+  beta[object@model.matrix@idx] <- object@coefficients@coefficients
 
   if (missing(new_data) || is.null(new_data)) {
     pred <- object@fitted.values
@@ -37,7 +36,7 @@ S7::method(predict, CRFpoly) <- function(
       ~ poly(new_data[[2]], degree = d, raw = TRUE, simple = TRUE)
     )
     X <- row_kron(X1, X2)
-    pred <- X %*% coef
+    pred <- X %*% beta
   }
 
   if (!log) {
