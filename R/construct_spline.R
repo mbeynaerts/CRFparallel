@@ -12,8 +12,8 @@ construct_spline <- function(
   knot.margin = 0.001
 ) {
   # Create knot sequence for spline ----
-  # nk <- dim - degree + 1 # Number of "interior" knots (internal + boundary) for B(!!!!!!)-splines
-  nk <- dim # Number of "interior" knots (internal + boundary) for natural splines
+  nk <- dim - degree + 1 # Number of "interior" knots (internal + boundary) for B(!!!!!!)-splines
+  # nk <- dim # Number of "interior" knots (internal + boundary) for natural splines
 
   # Make sure knot placement is within observed region
   xl <- min(t)
@@ -44,7 +44,7 @@ construct_spline <- function(
     }
     knots[(degree + 2):(length(knots) - (degree + 1))] <- internal_knots
   }
-  X <- splines2::naturalSpline(
+  X <- splines2::bSpline(
     t,
     degree = degree,
     intercept = TRUE,
@@ -53,20 +53,19 @@ construct_spline <- function(
   )
   stopifnot(dim == ncol(X))
   df <- ncol(X)
-  # X <- splines::splineDesign(knots, t, degree + 1)
 
   # Create penalty matrix S = t(D1) %*% D1 if necessary ----
   if (type == "bs") {
     ## Integrated squared derivative penalty ----
-
+    knots_padded <- sort(c(internal_knots, rep(boundary.knots, degree + 1))) # Padded boundary knots from splineDesign logic
     pord <- degree - m2
-    k0 <- knots[(degree + 1):(degree + nk)]
+    k0 <- knots_padded[(degree + 1):(degree + nk)] # uses padded boundary knots like in splineDesign
     h <- diff(k0)
     h1 <- rep(h / pord, each = pord)
     k1 <- cumsum(c(k0[1], h1))
 
     # D <- splines::splineDesign(knots, k1, derivs = m2)
-    D <- splines2::naturalSpline(
+    D <- splines2::bSpline(
       k1,
       degree = degree,
       intercept = TRUE,
@@ -97,16 +96,17 @@ construct_spline <- function(
   } else if (type == "gps") {
     M1 <- M2 <- c()
     M <- diff(diag(dim))
+    knots_padded <- sort(c(internal_knots, rep(boundary.knots, degree + 1))) # Padded boundary knots from splineDesign logic
 
     # W1
     # M1 <- diff(knots[2:(length(knots) - 1)], lag = 3) #Alternative way to compute M1 and M2
     for (i in 1:(dim - 1)) {
-      M1[i] <- knots[degree + 1 + i] - knots[i + 1]
+      M1[i] <- knots_padded[degree + 1 + i] - knots_padded[i + 1]
     }
     # W2
     # M2 <- diff(knots[3:(length(knots) - 2)], lag = 2)
     for (i in 1:(dim - 2)) {
-      M2[i] <- knots[degree + 1 + i] - knots[i + 2]
+      M2[i] <- knots_padded[degree + 1 + i] - knots_padded[i + 2]
     }
 
     W1 <- diag(M1) / (degree + 1 - 1)
