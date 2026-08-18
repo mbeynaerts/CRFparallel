@@ -87,8 +87,8 @@ construct_spline <- function(
     W1 <- t(P) %*% H %*% P
     h <- h / 2 ## map integration interval to [-1,1] for maximum stability
     ## Create the non-zero diagonals of the W matrix...
-    D1 <- compute_D1_cpp(D, W1, h, pord)
-    # D1 <- compute_D1_R(D, W1, h, pord)
+    # D1 <- compute_D1_cpp(D, W1, h, pord)
+    D1 <- compute_D1_R(D, W1, h, pord) # FIXME chol(): given matrix must be square sized
     S <- crossprod(D1)
   } else if (type == "ps") {
     ## Discrete penalty ----
