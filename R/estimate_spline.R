@@ -99,7 +99,7 @@ estimate_spline <- function(
   if (progress) {
     cli::cli_progress_bar(
       format = "{cli::pb_spin} Running iteration {cli::pb_current}",
-      format_done = "Converged in {cli::pb_current} iterations",
+      format_done = "Converged in {cli::pb_current} iterations", # FIXME Always says converged in 100 iterations
       format_failed = "Failed after {cli::pb_current} iterations",
       total = efs.control$maxiter,
       clear = FALSE
