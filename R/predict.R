@@ -99,14 +99,14 @@ S7::method(predict, CRFspline) <- function(
     }
     splines2_x <- object@splines2[[1]]
     splines2_y <- object@splines2[[2]]
-    X1 <- splines2::naturalSpline(
+    X1 <- splines2::bSpline(
       new_data[[1]],
       degree = attr(splines2_x, "degree"),
       intercept = TRUE,
       knots = attr(splines2_x, "knots"),
       Boundary.knots = attr(splines2_x, "Boundary.knots")
     )
-    X2 <- splines2::naturalSpline(
+    X2 <- splines2::bSpline(
       new_data[[2]],
       degree = attr(splines2_y, "degree"),
       intercept = TRUE,
