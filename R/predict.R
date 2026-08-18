@@ -9,6 +9,7 @@ S7::method(predict, CRFpoly) <- function(
   level = 0.95,
   log = TRUE
 ) {
+  interval <- match.arg(interval)
   d <- object@method@degree
   coef <- object@coefficients@coefficients
   beta <- rep(0, (d + 1)^2)
@@ -56,7 +57,6 @@ S7::method(predict, CRFpoly) <- function(
     }
   }
 
-  interval <- match.arg(interval)
   if (interval == "confidence") {
     z <- qnorm(1 - (1 - level) / 2)
     lower <- pred - z * se.logtheta
@@ -82,6 +82,7 @@ S7::method(predict, CRFspline) <- function(
   level = 0.95,
   log = TRUE
 ) {
+  interval <- match.arg(interval)
   if (missing(new_data) || is.null(new_data)) {
     pred <- object@fitted.values
     X <- object@model.matrix@model.matrix
@@ -136,7 +137,6 @@ S7::method(predict, CRFspline) <- function(
     }
   }
 
-  interval <- match.arg(interval)
   if (interval == "confidence") {
     z <- qnorm(1 - (1 - level) / 2)
     lower <- pred - z * se.logtheta
