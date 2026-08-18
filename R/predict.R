@@ -10,7 +10,7 @@ S7::method(predict, CRFpoly) <- function(
   log = TRUE
 ) {
   interval <- match.arg(interval)
-  d <- object@method@degree
+  d <- object@degree
   coef <- object@coefficients@coefficients
   beta <- rep(0, (d + 1)^2)
   beta[object@model.matrix@idx] <- coef
