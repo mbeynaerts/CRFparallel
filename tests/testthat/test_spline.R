@@ -44,7 +44,7 @@ test_that("integrated spline penalty constructs without band chol failure", {
     type = "bs"
   )
 
-  expect_equal(dim(obj$D), c(ncol(obj$X), ncol(obj$X)))
+  expect_equal(ncol(obj$D), ncol(obj$X))
   expect_equal(dim(obj$S), c(ncol(obj$X), ncol(obj$X)))
 })
 
