@@ -64,7 +64,7 @@ spline.control <- function(
   type = c("ps", "bs", "gps"),
   degree = 3L,
   dim = 10L,
-  start = rep(1, dim^2),
+  start = c(),
   lambda.init = c(1, 1),
   scale = TRUE,
   quantile = FALSE,
@@ -92,6 +92,13 @@ spline.control <- function(
     cli::cli_abort("{.arg degree} must be an integer.")
   } else {
     dim <- as.integer(dim)
+  }
+
+  if (length(start) != dim^2) {
+    # cli::cli_alert_warning(
+    #   "The length of the supplied vector of starting values does not correspond to the dimension of the spline. Resetting to default starting values..."
+    # )
+    start <- rep(1, dim^2)
   }
 
   if (!is.numeric(knot.margin) || length(knot.margin) != 1 || knot.margin < 0) {
