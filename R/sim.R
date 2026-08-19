@@ -181,34 +181,6 @@ SimData <- function(
   ))
 }
 
-logtheta_arb <- function(x, y) {
-  0.9 *
-    sin(5 * x) *
-    cos(4 * y) +
-    0.7 * exp(-25 * ((x - 1.35)^2 + (y - 0.55)^2)) -
-    0.6 * exp(-18 * ((x - 0.55)^2 + (y - 1.35)^2))
-}
-
-theta_arb <- function(x, y) exp(logtheta_arb(x, y))
-
-simulate_pairs_arb <- function(n, x, y, L) {
-  out <- matrix(NA_real_, n, 2)
-  for (r in seq_len(n)) {
-    u1 <- rexp(1)
-    i <- pmax(2, pmin(length(x), findInterval(u1, x) + 1))
-    wx <- (u1 - x[i - 1]) / (x[i] - x[i - 1])
-    lrow <- (1 - wx) * L[i - 1, ] + wx * L[i, ]
-    lx <- (L[i, ] - L[i - 1, ]) / (x[i] - x[i - 1])
-    cond_surv <- lx * exp(-lrow + u1)
-    cond_surv <- cummin(pmin(1, pmax(0, cond_surv)))
-    u2 <- runif(1)
-    inv <- data.frame(s = rev(cond_surv), y = rev(y))
-    inv <- inv[!duplicated(inv$s), ]
-    out[r, ] <- c(u1, approx(inv$s, inv$y, xout = u2, rule = 2)$y)
-  }
-  out
-}
-
 solve_lambda <- function(x, y) {
   nx <- length(x)
   ny <- length(y)
