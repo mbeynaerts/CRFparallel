@@ -37,7 +37,8 @@ method(fit, biSurv) <- function(
   control.new <- do.call(control.default, control)
 
   # Initiate and update nleqslv parameters
-  nleqslv.control.new <- do.call(nleqslv.control, nleqslv.control)
+  nleqslv.control.default <- nleqslv.control()
+  nleqslv.control.new <- do.call(nleqslv.control.default, nleqslv.control)
 
   # mf <- model.frame(formula = formula, data = data)
   # y <- model.response(mf)
