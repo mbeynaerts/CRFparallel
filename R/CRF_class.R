@@ -29,24 +29,42 @@ class_model.matrix <- S7::new_class(
   }
 )
 
+BSpline <- new_S3_class("BSpline")
+
+class_splines2list <- S7::new_class(
+  "class_splines2list",
+  properties = list(
+    splines2.x = new_property(BSpline),
+    splines2.y = new_property(BSpline)
+  ),
+  constructor = function(splines2_list) {
+    new_object(
+      S7_object(),
+      splines2.x = splines2_list[[1]],
+      splines2.y = splines2_list[[2]]
+    )
+  }
+)
+
+
 #' @export
 CRFspline <- S7::new_class(
   "CRFspline",
   properties = list(
     model.matrix = class_model.matrix,
     splines2 = new_property(
-      class_list,
-      validator = function(value) {
-        if (length(value) != 2) {
-          "@splines2 must be a list containing two splines2 objects"
-        }
-        if (
-          !inherits(value[[1]], "splines2") ||
-            !inherits(value[[1]], "splines2")
-        ) {
-          "At least one element of @splines2 is not a splines2 object."
-        }
-      },
+      class_splines2list,
+      # validator = function(value) {
+      #   if (length(value) != 2) {
+      #     "@splines2 must be a list containing two splines2 objects"
+      #   }
+      #   if (
+      #     !inherits(value[[1]], "splines2") ||
+      #       !inherits(value[[1]], "splines2")
+      #   ) {
+      #     "At least one element of @splines2 is not a splines2 object."
+      #   }
+      # },
       setter = function(self, value) {
         if (length(self@splines2) != 0) {
           cli_abort("@splines2 is read-only.")
@@ -84,7 +102,8 @@ CRFspline <- S7::new_class(
     new_object(
       S7_object(),
       model.matrix = class_model.matrix(model.matrix, idx),
-      splines2 = splines2_list,
+      # splines2 = splines2_list,
+      splines2 = class_splines2list(splines2_list),
       vcov = vcov,
       coefficients = class_coefficients(coefficients),
       lambda = lambda,

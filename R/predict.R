@@ -95,22 +95,27 @@ S7::method(predict, CRFspline) <- function(
     if (!all(sapply(new_data, is.numeric))) {
       stop("All columns in new data must be numeric.")
     }
-    splines2_x <- object@splines2[[1]]
-    splines2_y <- object@splines2[[2]]
-    X1 <- splines2::bSpline(
-      new_data[[1]],
-      degree = attr(splines2_x, "degree"),
-      intercept = TRUE,
-      knots = attr(splines2_x, "knots"),
-      Boundary.knots = attr(splines2_x, "Boundary.knots")
-    )
-    X2 <- splines2::bSpline(
-      new_data[[2]],
-      degree = attr(splines2_y, "degree"),
-      intercept = TRUE,
-      knots = attr(splines2_y, "knots"),
-      Boundary.knots = attr(splines2_y, "Boundary.knots")
-    )
+    # splines2_x <- object@splines2[[1]]
+    # splines2_y <- object@splines2[[2]]
+
+    splines2_x <- object@splines2@splines2.x
+    splines2_y <- object@splines2@splines2.y
+    X1 <- predict(splines2_x, newx = new_data[[1]])
+    X2 <- predict(splines2_y, newx = new_data[[2]])
+    # X1 <- splines2::bSpline(
+    #   new_data[[1]],
+    #   degree = attr(splines2_x, "degree"),
+    #   intercept = TRUE,
+    #   knots = attr(splines2_x, "knots"),
+    #   Boundary.knots = attr(splines2_x, "Boundary.knots")
+    # )
+    # X2 <- splines2::bSpline(
+    #   new_data[[2]],
+    #   degree = attr(splines2_y, "degree"),
+    #   intercept = TRUE,
+    #   knots = attr(splines2_y, "knots"),
+    #   Boundary.knots = attr(splines2_y, "Boundary.knots")
+    # )
     # X1 <- extrapolate_spline(object, new_data[[1]], index = 1)
     # X2 <- extrapolate_spline(object, new_data[[2]], index = 2)
     X <- row_kron(X1, X2)
