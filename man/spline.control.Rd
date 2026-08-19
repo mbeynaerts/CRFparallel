@@ -8,7 +8,7 @@ spline.control(
   type = c("ps", "bs", "gps"),
   degree = 3L,
   dim = 10L,
-  start = rep(1, dim^2),
+  start = c(),
   lambda.init = c(1, 1),
   scale = TRUE,
   quantile = FALSE,
