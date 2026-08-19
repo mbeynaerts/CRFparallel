@@ -29,16 +29,15 @@ method(fit, biSurv) <- function(
   # Initiate and update control parameters
   control.default <- switch(
     method,
-    "spline" = spline.control(),
-    "polynomial" = polynomial.control(),
-    "bernstein" = bernstein.control()
+    "spline" = spline.control,
+    "polynomial" = polynomial.control,
+    "bernstein" = bernstein.control
   )
 
-  control.new <- utils::modifyList(control.default, control)
+  control.new <- do.call(control.default, control)
 
   # Initiate and update nleqslv parameters
-  nleqslv.default <- nleqslv.control()
-  nleqslv.control.new <- utils::modifyList(nleqslv.default, nleqslv.control)
+  nleqslv.control.new <- do.call(nleqslv.control, nleqslv.control)
 
   # mf <- model.frame(formula = formula, data = data)
   # y <- model.response(mf)
@@ -51,8 +50,7 @@ method(fit, biSurv) <- function(
 
   # Fit model based on specified method
   if (method == "spline") {
-    efs.control.default <- efs.control()
-    efs.control.new <- utils::modifyList(efs.control.default, fs.control)
+    efs.control.new <- do.call(efs.control, fs.control)
     fit <- estimate_spline(
       y = biSurv@data,
       spline.control = control.new,
