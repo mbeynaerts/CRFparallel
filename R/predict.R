@@ -17,10 +17,11 @@ S7::method(predict, CRFpoly) <- function(
     X <- object@model.matrix@model.matrix[, object@model.matrix@idx]
   } else {
     if (!is.data.frame(new_data)) {
-      stop("New data must be a data frame.")
+      new_data <- as.data.frame(new_data)
+      # cli::cli_abort("New data must be a data frame.")
     }
     if (ncol(new_data) != 2) {
-      stop(
+      cli::cli_abort(
         "New data must have exactly two columns corresponding to two event times."
       )
     }
@@ -37,10 +38,12 @@ S7::method(predict, CRFpoly) <- function(
     pred <- X %*% object@coefficients@coefficients
   }
 
+  out <- data.frame(t1 = new_data[[1]], t2 = new_data[[2]])
+
   if (!log) {
-    out <- data.frame(.pred = exp(pred))
+    out$.pred <- exp(pred)
   } else {
-    out <- data.frame(.pred = pred)
+    out$.pred <- pred
   }
 
   if (se.fit || interval != "none") {
@@ -85,10 +88,11 @@ S7::method(predict, CRFspline) <- function(
     X <- object@model.matrix@model.matrix
   } else {
     if (!is.data.frame(new_data)) {
-      stop("New data must be a data frame.")
+      new_data <- as.data.frame(new_data)
+      # stop("New data must be a data frame.")
     }
     if (ncol(new_data) != 2) {
-      stop(
+      cli::cli_abort(
         "New data must have exactly two columns corresponding to two event times."
       )
     }
@@ -122,10 +126,12 @@ S7::method(predict, CRFspline) <- function(
     pred <- X %*% object@coefficients@coefficients
   }
 
+  out <- data.frame(t1 = new_data[[1]], t2 = new_data[[2]])
+
   if (!log) {
-    out <- data.frame(.pred = exp(pred))
+    out$.pred <- exp(pred)
   } else {
-    out <- data.frame(.pred = pred)
+    out$.pred <- pred
   }
 
   if (se.fit || interval != "none") {
