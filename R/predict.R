@@ -1,5 +1,7 @@
 predict <- S7::new_external_generic("stats", "predict", "object")
 
+stats_predict <- utils::getFromNamespace("predict", "stats")
+
 #' @export
 S7::method(predict, CRFpoly) <- function(
   object,
@@ -15,6 +17,7 @@ S7::method(predict, CRFpoly) <- function(
   if (missing(new_data) || is.null(new_data)) {
     pred <- object@fitted.values
     X <- object@model.matrix@model.matrix[, object@model.matrix@idx]
+    out <- data.frame(.pred = as.vector(pred))
   } else {
     if (!is.data.frame(new_data)) {
       new_data <- as.data.frame(new_data)
@@ -36,14 +39,13 @@ S7::method(predict, CRFpoly) <- function(
     )
     X <- row_kron(X1, X2)[, object@model.matrix@idx]
     pred <- X %*% object@coefficients@coefficients
+    out <- data.frame(t1 = new_data[[1]], t2 = new_data[[2]])
   }
 
-  out <- data.frame(t1 = new_data[[1]], t2 = new_data[[2]])
-
   if (!log) {
-    out$.pred <- exp(pred)
+    out$.pred <- as.vector(exp(pred))
   } else {
-    out$.pred <- pred
+    out$.pred <- as.vector(pred)
   }
 
   if (se.fit || interval != "none") {
@@ -51,9 +53,9 @@ S7::method(predict, CRFpoly) <- function(
   }
 
   if (se.fit) {
-    out$.std_error <- se.logtheta
+    out$.std_error <- as.vector(se.logtheta)
     if (!log) {
-      out$.std_error <- exp(pred) * se.logtheta
+      out$.std_error <- as.vector(exp(pred) * se.logtheta)
     }
   }
 
@@ -62,11 +64,11 @@ S7::method(predict, CRFpoly) <- function(
     lower <- pred - z * se.logtheta
     upper <- pred + z * se.logtheta
     if (!log) {
-      out$.pred_lower <- exp(lower)
-      out$.pred_upper <- exp(upper)
+      out$.pred_lower <- as.vector(exp(lower))
+      out$.pred_upper <- as.vector(exp(upper))
     } else {
-      out$.pred_lower <- lower
-      out$.pred_upper <- upper
+      out$.pred_lower <- as.vector(lower)
+      out$.pred_upper <- as.vector(upper)
     }
   }
 
@@ -86,6 +88,7 @@ S7::method(predict, CRFspline) <- function(
   if (missing(new_data) || is.null(new_data)) {
     pred <- object@fitted.values
     X <- object@model.matrix@model.matrix
+    out <- data.frame(.pred = as.vector(pred))
   } else {
     if (!is.data.frame(new_data)) {
       new_data <- as.data.frame(new_data)
@@ -104,8 +107,8 @@ S7::method(predict, CRFspline) <- function(
 
     splines2_x <- object@splines2@splines2.x
     splines2_y <- object@splines2@splines2.y
-    X1 <- predict(splines2_x, newx = new_data[[1]])
-    X2 <- predict(splines2_y, newx = new_data[[2]])
+    X1 <- stats_predict(splines2_x, newx = new_data[[1]])
+    X2 <- stats_predict(splines2_y, newx = new_data[[2]])
     # X1 <- splines2::bSpline(
     #   new_data[[1]],
     #   degree = attr(splines2_x, "degree"),
@@ -124,14 +127,13 @@ S7::method(predict, CRFspline) <- function(
     # X2 <- extrapolate_spline(object, new_data[[2]], index = 2)
     X <- row_kron(X1, X2)
     pred <- X %*% object@coefficients@coefficients
+    out <- data.frame(t1 = new_data[[1]], t2 = new_data[[2]])
   }
 
-  out <- data.frame(t1 = new_data[[1]], t2 = new_data[[2]])
-
   if (!log) {
-    out$.pred <- exp(pred)
+    out$.pred <- as.vector(exp(pred))
   } else {
-    out$.pred <- pred
+    out$.pred <- as.vector(pred)
   }
 
   if (se.fit || interval != "none") {
@@ -139,9 +141,9 @@ S7::method(predict, CRFspline) <- function(
   }
 
   if (se.fit) {
-    out$.std_error <- se.logtheta
+    out$.std_error <- as.vector(se.logtheta)
     if (!log) {
-      out$.std_error <- exp(pred) * se.logtheta
+      out$.std_error <- as.vector(exp(pred) * se.logtheta)
     }
   }
 
@@ -150,11 +152,11 @@ S7::method(predict, CRFspline) <- function(
     lower <- pred - z * se.logtheta
     upper <- pred + z * se.logtheta
     if (!log) {
-      out$.pred_lower <- exp(lower)
-      out$.pred_upper <- exp(upper)
+      out$.pred_lower <- as.vector(exp(lower))
+      out$.pred_upper <- as.vector(exp(upper))
     } else {
-      out$.pred_lower <- lower
-      out$.pred_upper <- upper
+      out$.pred_lower <- as.vector(lower)
+      out$.pred_upper <- as.vector(upper)
     }
   }
 
