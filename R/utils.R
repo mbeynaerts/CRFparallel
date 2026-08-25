@@ -47,7 +47,7 @@ check_knots <- function(knots, type, dim, degree) {
   knots2 <- knots[[2]]
   # Check whether the amount of supplied knots is in agreement with dim and degree
   nk <- dim + degree - 1
-  if (all(sapply(knots, \(x) length(x) == nk))) {
+  if (all(sapply(knots, function(x) length(x) == nk))) {
     # Check whether knots are ordered
     if (!is.unsorted(knots1) | !is.unsorted(knots2)) {
       cli::cli_alert("Knots should be ordered in ascending sequence.")
