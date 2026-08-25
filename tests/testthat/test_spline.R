@@ -74,3 +74,31 @@ test_that("tensor penalties match tensor coefficient count", {
   expect_equal(dim(S$S1), c(ncoef, ncoef))
   expect_equal(dim(S$S2), c(ncoef, ncoef))
 })
+
+test_that("CRFspline predict dispatches to S3 BSpline method", {
+  x <- seq(1, 10, length.out = 20)
+  b1 <- splines2::bSpline(x, degree = 3, intercept = TRUE, df = 6)
+  b2 <- splines2::bSpline(x, degree = 3, intercept = TRUE, df = 6)
+  coefficients <- seq_len(ncol(b1) * ncol(b2)) / 100
+  fit <- CRFparallel::CRFspline(
+    model.matrix = CRFparallel:::row_kron(b1, b2),
+    idx = seq_along(coefficients),
+    splines2_list = list(b1, b2),
+    vcov = diag(length(coefficients)),
+    coefficients = coefficients,
+    lambda = c(1, 1),
+    loglik = 0,
+    reml = 0,
+    iterations = 1L,
+    call = quote(CRFparallel::CRFspline())
+  )
+  new_data <- data.frame(t1 = c(2, 5), t2 = c(4, 8))
+
+  pred <- predict(fit, new_data = new_data)
+  expected <- CRFparallel:::row_kron(
+    stats::predict(b1, newx = new_data$t1),
+    stats::predict(b2, newx = new_data$t2)
+  ) %*% coefficients
+
+  expect_equal(pred$.pred, as.vector(expected))
+})
