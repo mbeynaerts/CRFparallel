@@ -2,7 +2,6 @@ predict <- S7::new_external_generic("stats", "predict", "object")
 
 stats_predict <- utils::getFromNamespace("predict", "stats")
 
-#' @export
 S7::method(predict, CRFpoly) <- function(
   object,
   new_data = NULL,
@@ -75,7 +74,6 @@ S7::method(predict, CRFpoly) <- function(
   return(out)
 }
 
-#' @export
 S7::method(predict, CRFspline) <- function(
   object,
   new_data = NULL,

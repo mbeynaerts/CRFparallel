@@ -19,7 +19,6 @@
 
 print <- S7::new_external_generic("base", "print", "x")
 
-#' @export
 S7::method(print, CRFspline) <- function(x, digits = getOption(digits)) {
   glue::glue(
     "
@@ -34,7 +33,6 @@ S7::method(print, CRFspline) <- function(x, digits = getOption(digits)) {
   invisible(x)
 }
 
-#' @export
 S7::method(print, CRFpoly) <- function(x, digits = getOption(digits)) {
   glue::glue(
     "
@@ -49,7 +47,6 @@ S7::method(print, CRFpoly) <- function(x, digits = getOption(digits)) {
   invisible(x)
 }
 
-#' @export
 S7::method(print, CRFbern) <- function(x) {
   glue::glue(
     "
