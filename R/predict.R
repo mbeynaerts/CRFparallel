@@ -1,7 +1,5 @@
 predict <- S7::new_external_generic("stats", "predict", "object")
 
-stats_predict <- utils::getFromNamespace("predict", "stats")
-
 S7::method(predict, CRFpoly) <- function(
   object,
   new_data = NULL,
