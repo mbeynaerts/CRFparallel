@@ -14,14 +14,12 @@
 
 coef <- S7::new_external_generic("stats", "coef", "object")
 
-#' @export
 S7::method(coef, CRFspline) <- function(object) {
   y <- object@coefficients@coefficients
   names(y) <- object@coefficients@label
   return(y)
 }
 
-#' @export
 S7::method(coef, CRFpoly) <- function(object) {
   y <- object@coefficients@coefficients
   names(y) <- object@coefficients@label
