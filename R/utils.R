@@ -11,6 +11,17 @@ tensor_product <- function(X1, X2, coef.vector) {
   return(spline)
 }
 
+sym_ginv <- function(x, tol = sqrt(.Machine$double.eps)) {
+  x <- (x + t(x)) / 2
+  ev <- eigen(x, symmetric = TRUE)
+  keep <- ev$values > max(tol * ev$values[1], 0)
+  if (!any(keep)) {
+    return(matrix(0, nrow(x), ncol(x)))
+  }
+  ev$vectors[, keep, drop = FALSE] %*%
+    ((1 / ev$values[keep]) * t(ev$vectors[, keep, drop = FALSE]))
+}
+
 keep_indices <- function(poly_degree = 3, restrict_degree = 3) {
   dim_mat <- poly_degree + 1
 
