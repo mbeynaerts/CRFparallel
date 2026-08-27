@@ -32,7 +32,7 @@ estimate_spline <- function(
     cli::cli_h1(
       "Generalized Fellner-Schall method for spline-based estimation"
     )
-    cli::cli_alert("Starting now, at {Sys.time()}")
+    cli::cli_inform(c("i" = "Starting now, at {format(Sys.time(), '%H:%M')}"))
     cli::cli_progress_step("Preparing data")
   }
 
@@ -115,7 +115,8 @@ estimate_spline <- function(
 
     # Some calculations to update lambda later...
     Sl <- lambda[1] * S1 + lambda[2] * S2
-    Sl.inv <- MASS::ginv(Sl)
+    # Sl.inv <- MASS::ginv(Sl)
+    Sl.inv <- sym_ginv(Sl)
 
     # Update ----
 
@@ -246,7 +247,7 @@ estimate_spline <- function(
 
   if (progress) {
     cli::cli_progress_done(
-      result = if (converged) "done" else "failed"
+      result = if (converged) "done" else "failed" # FIXME Still 100 iterations in output
     )
     if (!is.null(stop_reason)) {
       cli::cli_alert_info(stop_reason)
@@ -260,10 +261,6 @@ estimate_spline <- function(
   # attr(final$method, "iterations") <- iter
   # final$loglik <- fit$ll
   # final$reml <- fit$REML
-
-  if (progress) {
-    output_progress <- cli::cli_progress_step("Creating output")
-  }
 
   final <- CRFspline(
     model.matrix = row_kron(obj1$X, obj2$X),
@@ -279,8 +276,7 @@ estimate_spline <- function(
   )
 
   if (progress) {
-    cli::cli_progress_done(id = output_progress)
-    cli::cli_alert("Finished at {Sys.time()}")
+    cli::cli_inform(c("i" = "Finished at {format(Sys.time(), '%H:%M')}"))
   }
 
   return(final)
