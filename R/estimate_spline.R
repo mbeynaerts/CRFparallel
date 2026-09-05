@@ -1,5 +1,5 @@
-# EFS gebaseerd op de code van Simon Wood in het mgcv package (zie gam.fit4.r op github)
-# gam.control() details in mgcv.r op github
+# EFS based on Simon Wood's code in the mgcv package (see gam.fit4.r file)
+# gam.control() details in mgcv.r
 estimate_spline <- function(
   y,
   spline.control = list(),
@@ -8,19 +8,6 @@ estimate_spline <- function(
   progress = TRUE,
   ncores = 1
 ) {
-  # spline.control <- utils::modifyList(
-  #   get("spline.control", mode = "function")(),
-  #   spline.control
-  # )
-  # efs.control <- utils::modifyList(
-  #   get("efs.control", mode = "function")(),
-  #   efs.control
-  # )
-  # nleqslv.control <- utils::modifyList(
-  #   get("nleqslv.control", mode = "function")(),
-  #   nleqslv.control
-  # )
-
   RcppParallel::setThreadOptions(numThreads = ncores)
   on.exit(RcppParallel::setThreadOptions(numThreads = 1), add = TRUE)
 
@@ -67,10 +54,6 @@ estimate_spline <- function(
     knot.margin = spline.control$knot.margin
   )
 
-  # Save model matrix
-  # final$model.matrix <- row_kron(obj1$X, obj2$X)
-  # attr(final$method, "knots") <- list(knots1 = obj1$knots, knots2 = obj2$knots)
-
   S <- construct_tensor_penalty(obj1, obj2)
   S1 <- S[[1]]
   S2 <- S[[2]]
@@ -79,7 +62,6 @@ estimate_spline <- function(
   lambda.init <- spline.control$lambda.init
   lambda.new <- lambda.init # Initial lambda = 1 in Wood (2017)
 
-  # deriv.comp <- deriv_comp(X1 = X1, X2 = X2, datalist = datalist)
   if (progress) {
     cli::cli_progress_step("Fitting model on initial values", spinner = TRUE)
   }
@@ -118,8 +100,6 @@ estimate_spline <- function(
     # Sl.inv <- MASS::ginv(Sl)
     Sl.inv <- sym_ginv(Sl)
 
-    # Update ----
-
     # Calculate V
     V <- solve(fit$hessian + Sl)
 
@@ -143,7 +123,6 @@ estimate_spline <- function(
 
     # Create new S.lambda matrix
     Sl.new <- lambda.new[1] * S1 + lambda.new[2] * S2
-    # Sl.new <- lambda.new*S
 
     fit <- efsud_fit(
       start = fit$beta,
@@ -156,7 +135,7 @@ estimate_spline <- function(
     )
     l1 <- fit$REML
 
-    # Start of step control ----
+    # Start of step control
     if (efs.control$step.control) {
       if (l1 > l0) {
         # Improvement
@@ -168,9 +147,7 @@ estimate_spline <- function(
             X1 = obj1$X,
             X2 = obj2$X,
             datalist = datalist,
-            # Sl = lambda2*S
             Sl = lambda2[1] * S1 + lambda2[2] * S2,
-            # weights = weights,
             control = nleqslv.control,
             ncores = ncores
           )
@@ -196,9 +173,7 @@ estimate_spline <- function(
             X1 = obj1$X,
             X2 = obj2$X,
             datalist = datalist,
-            # Sl = lambda3*S
             Sl = lambda3[1] * S1 + lambda3[2] * S2,
-            # weights = weights,
             control = nleqslv.control,
             ncores = ncores
           )
@@ -218,8 +193,6 @@ estimate_spline <- function(
       cli::cli_progress_update()
     }
 
-    # Break procedures ----
-
     # Break procedure if REML change and step size are too small
     if (
       iter > 3 &&
@@ -229,8 +202,6 @@ estimate_spline <- function(
       converged <- TRUE
       break
     }
-    # Or break is likelihood does not change
-    # if (l1 == l0) {if (progress) print("Loglik not changing"); break}
 
     # Stop if loglik is not changing
     if (iter == 1) {
@@ -254,14 +225,6 @@ estimate_spline <- function(
     }
   }
 
-  # final$coefficients <- fit$beta
-  # final$fitted.values <- as.vector(final$model.matrix %*% fit$beta)
-  # final$vcov <- 2 * solve(fit$hessian + lambda.new[1] * S1 + lambda.new[2] * S2)
-  # attr(final$method, "lambda") <- lambda.new
-  # attr(final$method, "iterations") <- iter
-  # final$loglik <- fit$ll
-  # final$reml <- fit$REML
-
   final <- CRFspline(
     model.matrix = row_kron(obj1$X, obj2$X),
     idx = seq_len(ncoef),
@@ -280,16 +243,4 @@ estimate_spline <- function(
   }
 
   return(final)
-
-  # return(list(
-  #   beta = fit$beta,
-  #   lambda = lambda.new,
-  #   vcov = 2 * solve(fit$hessian + lambda.new[1] * S1 + lambda.new[2] * S2),
-  #   iterations = iter,
-  #   ll = fit$ll,
-  #   history = score[1:iter],
-  #   info = fit$estim,
-  #   splinepar = list(dim = dim, degree = degree, XP1 = obj1$XP, XP2 = obj2$XP),
-  #   knots = list(knots1 = obj1$knots, knots2 = obj2$knots)
-  # ))
 }
