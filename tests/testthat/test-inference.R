@@ -1,6 +1,6 @@
-# Literal likelihood reference: direct risk counts and row-ordered coefficients.
+# Literal likelihood reference: direct risk counts and column-major coefficients.
 reference_loglik <- function(y, X1, X2, beta) {
-  eta <- X1 %*% matrix(beta, ncol(X1), ncol(X2), byrow = TRUE) %*% t(X2)
+  eta <- X1 %*% matrix(beta, ncol(X1), ncol(X2), byrow = FALSE) %*% t(X2)
   value <- 0
   for (i in seq_len(nrow(y))) {
     for (j in seq_len(nrow(y))) {
@@ -56,15 +56,15 @@ test_that("likelihood derivatives agree with prediction coefficient ordering", {
   }
   expect_equal(
     CRFparallel:::tensor_product(X1, X2, beta),
-    X1 %*% matrix(beta, 2, 2, byrow = TRUE) %*% t(X2)
+    X1 %*% matrix(beta, 2, 2, byrow = FALSE) %*% t(X2)
   )
 })
 
-test_that("tensor penalties act on the intended axes of row-ordered coefficients", {
+test_that("tensor penalties act on the intended axes of column-major coefficients", {
   Sx <- matrix(c(2, -1, -1, 3), 2)
   Sy <- diag(c(1, 2, 4))
   beta <- c(1, 3, 2, 5, 4, 6)
-  B <- matrix(beta, 2, 3, byrow = TRUE)
+  B <- matrix(beta, 2, 3, byrow = FALSE)
   S <- CRFparallel:::construct_tensor_penalty(
     list(X = matrix(0, 1, 2), S = Sx),
     list(X = matrix(0, 1, 3), S = Sy)
@@ -80,11 +80,11 @@ test_that("polynomial derivatives retain ordering in the shared Hessian worker",
     time2 = c(0.9, 0.3, 0.7, 0.5, 1.2), event1 = 1, event2 = 1
   )
   dat <- CRFparallel:::prepare_data(y)
-  X1 <- outer(y[, 1], 0:2, `^`)
-  X2 <- outer(y[, 2], 0:2, `^`)
-  idx <- CRFparallel:::keep_indices(2, 1)
-  beta <- c(-0.2, 0.3, -0.1)
-  full <- numeric(9)
+  X1 <- outer(y[, 1], 0:3, `^`)
+  X2 <- outer(y[, 2], 0:3, `^`)
+  idx <- CRFparallel:::keep_indices(3, 3)
+  beta <- seq(-0.2, 0.15, length.out = 10)
+  full <- numeric(16)
   full[idx + 1] <- beta
   expected.gradient <- CRFparallel:::gradient_fast(full, dat, X1, X2)
   expected.hessian <- CRFparallel:::hessian_fast_batched(full, dat, X1, X2)
@@ -97,6 +97,38 @@ test_that("polynomial derivatives retain ordering in the shared Hessian worker",
     CRFparallel:::hessian_poly_batched_parallel(beta, dat, idx, X1, X2),
     expected.hessian[idx + 1, idx + 1]
   )
+})
+
+test_that("polynomial prediction uses column-major coefficient ordering", {
+  time1 <- c(0.2, 0.8, 0.4)
+  time2 <- c(0.9, 0.3, 0.7)
+  X1 <- outer(time1, 0:2, `^`)
+  X2 <- outer(time2, 0:2, `^`)
+  idx <- CRFparallel:::keep_indices(2, 1) + 1L
+  coefficients <- c(0.5, 2, 3)
+  full <- numeric(9)
+  full[idx] <- coefficients
+  fit <- CRFparallel::CRFpoly(
+    method.args = list(degree = 2L, restrict_degree = 1L),
+    model.matrix = CRFparallel:::row_kron(X2, X1),
+    idx = idx,
+    vcov = diag(3),
+    coefficients = coefficients,
+    loglik = 0,
+    call = quote(CRFparallel::CRFpoly())
+  )
+  expected <- rowSums((X1 %*% matrix(full, 3, 3)) * X2)
+
+  expect_equal(predict(fit)$.pred, expected)
+  expect_equal(
+    predict(fit, new_data = data.frame(time1, time2))$.pred,
+    expected
+  )
+
+  legacy <- fit
+  legacy@model.matrix@model.matrix <- CRFparallel:::row_kron(X1, X2)
+  expect_equal(predict(legacy)$.pred, expected)
+  expect_equal(as.vector(legacy@fitted.values), expected)
 })
 
 test_that("jackknife matches direct deleted likelihood derivatives including row swaps", {

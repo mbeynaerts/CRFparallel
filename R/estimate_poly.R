@@ -44,7 +44,7 @@ estimate_poly <- function(
     ~ poly(datalist$X[, 2], degree = degree, raw = TRUE, simple = TRUE)
   )
 
-  model.matrix <- row_kron(X1, X2)
+  model.matrix <- row_kron(X2, X1)
 
   idx <- keep_indices(
     poly_degree = degree,

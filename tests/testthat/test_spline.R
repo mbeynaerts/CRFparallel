@@ -81,7 +81,7 @@ test_that("CRFspline predict dispatches to S3 BSpline method", {
   b2 <- splines2::bSpline(x, degree = 3, intercept = TRUE, df = 6)
   coefficients <- seq_len(ncol(b1) * ncol(b2)) / 100
   fit <- CRFparallel::CRFspline(
-    model.matrix = CRFparallel:::row_kron(b1, b2),
+    model.matrix = CRFparallel:::row_kron(b2, b1),
     idx = seq_along(coefficients),
     splines2_list = list(b1, b2),
     vcov = diag(length(coefficients)),
@@ -95,10 +95,14 @@ test_that("CRFspline predict dispatches to S3 BSpline method", {
   new_data <- data.frame(t1 = c(2, 5), t2 = c(4, 8))
 
   pred <- predict(fit, new_data = new_data)
-  expected <- CRFparallel:::row_kron(
-    stats::predict(b1, newx = new_data$t1),
-    stats::predict(b2, newx = new_data$t2)
-  ) %*% coefficients
+  B <- matrix(coefficients, nrow = ncol(b1), byrow = FALSE)
+  new_b1 <- stats::predict(b1, newx = new_data$t1)
+  new_b2 <- stats::predict(b2, newx = new_data$t2)
+  expected <- rowSums((new_b1 %*% B) * new_b2)
 
   expect_equal(pred$.pred, as.vector(expected))
+  expect_equal(
+    predict(fit)$.pred,
+    rowSums((b1 %*% B) * b2)
+  )
 })

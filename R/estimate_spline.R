@@ -247,7 +247,7 @@ estimate_spline <- function(
   }
 
   final <- CRFspline(
-    model.matrix = row_kron(obj1$X, obj2$X),
+    model.matrix = row_kron(obj2$X, obj1$X),
     idx = seq_len(ncoef),
     splines2_list = list(X1 = obj1$X, X2 = obj2$X),
     vcov = 2 * bread,

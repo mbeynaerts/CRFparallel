@@ -12,8 +12,14 @@ S7::method(predict, CRFpoly) <- function(
   d <- object@degree
 
   if (missing(new_data) || is.null(new_data)) {
-    pred <- object@fitted.values
-    X <- object@model.matrix@model.matrix[, object@model.matrix@idx]
+    X <- object@model.matrix@model.matrix
+    if (!identical(attr(X, "coefficient.order"), "column-major")) {
+      # Older fits stored a row-major design with column-major coefficients.
+      columns <- as.vector(t(matrix(seq_len((d + 1)^2), d + 1)))
+      X <- X[, columns, drop = FALSE]
+    }
+    X <- X[, object@model.matrix@idx, drop = FALSE]
+    pred <- X %*% object@coefficients@coefficients
     out <- data.frame(.pred = as.vector(pred))
   } else {
     if (!is.data.frame(new_data)) {
@@ -34,7 +40,7 @@ S7::method(predict, CRFpoly) <- function(
     X2 <- model.matrix(
       ~ poly(new_data[[2]], degree = d, raw = TRUE, simple = TRUE)
     )
-    X <- row_kron(X1, X2)[, object@model.matrix@idx]
+    X <- row_kron(X2, X1)[, object@model.matrix@idx]
     pred <- X %*% object@coefficients@coefficients
     out <- data.frame(t1 = new_data[[1]], t2 = new_data[[2]])
   }
@@ -82,8 +88,8 @@ S7::method(predict, CRFspline) <- function(
 ) {
   interval <- match.arg(interval)
   if (missing(new_data) || is.null(new_data)) {
-    pred <- object@fitted.values
-    X <- object@model.matrix@model.matrix
+    X <- row_kron(object@splines2@splines2.y, object@splines2@splines2.x)
+    pred <- X %*% object@coefficients@coefficients
     out <- data.frame(.pred = as.vector(pred))
   } else {
     if (!is.data.frame(new_data)) {
@@ -115,7 +121,7 @@ S7::method(predict, CRFspline) <- function(
       knots = attr(splines2_y, "knots"),
       Boundary.knots = attr(splines2_y, "Boundary.knots")
     )
-    X <- row_kron(X1, X2)
+    X <- row_kron(X2, X1)
     pred <- X %*% object@coefficients@coefficients
     out <- data.frame(t1 = new_data[[1]], t2 = new_data[[2]])
   }

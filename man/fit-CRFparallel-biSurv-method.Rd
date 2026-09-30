@@ -42,9 +42,9 @@ An object of class \code{CRFspline}, \code{CRFpoly} or \code{CRFbern} containing
 Fit the cross ratio functions using splines, polynomials or Bernstein polynomials.
 }
 \details{
-Spline coefficients use the same tensor basis ordering as
-\code{predict()}, with the second margin varying fastest. Fits produced before
-this correction should be refitted to use the corrected fitting convention.
+Coefficients use column-major tensor ordering, with the first
+margin varying fastest. Prediction uses the same ordering. Models fitted
+using the temporary row-major fitting convention should be refitted.
 For spline fits, \verb{@vcov} retains the Hessian-based covariance,
 \verb{@hessian} and \verb{@penalized.hessian} retain the final Hessians, and
 \verb{@jackknife$vcov} contains the additional sandwich covariance when requested.

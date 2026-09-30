@@ -3,7 +3,7 @@ tensor_product <- function(X1, X2, coef.vector) {
     coef.vector,
     nrow = ncol(X1),
     ncol = ncol(X2),
-    byrow = TRUE
+    byrow = FALSE
   )
 
   spline <- X1 %*% coef.matrix %*% t(X2)
@@ -26,7 +26,7 @@ keep_indices <- function(poly_degree = 3, restrict_degree = 3) {
   dim_mat <- poly_degree + 1
 
   # Create a dummy matrix to find the indices
-  # Indices refer to row_kron(X1, X2), with the X2 basis varying fastest.
+  # We use column-major order to match Armadillo/R defaults
   dummy_mat <- matrix(0, nrow = dim_mat, ncol = dim_mat)
   keep_indices <- c()
 

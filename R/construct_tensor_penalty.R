@@ -3,8 +3,8 @@ construct_tensor_penalty <- function(object1, object2) {
   df1 <- ncol(object1$X)
   df2 <- ncol(object2$X)
 
-  S1 <- object1$S %x% diag(df2)
-  S2 <- diag(df1) %x% object2$S
+  S1 <- diag(df2) %x% object1$S
+  S2 <- object2$S %x% diag(df1)
 
   return(list(S1 = S1, S2 = S2))
 }

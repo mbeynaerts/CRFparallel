@@ -84,7 +84,7 @@ CRFspline <- S7::new_class(
     lambda = class_vector,
     fitted.values = new_property(class_vector, getter = function(self) {
       as.vector(
-        self@model.matrix@model.matrix %*%
+        row_kron(self@splines2@splines2.y, self@splines2@splines2.x) %*%
           self@coefficients@coefficients
       )
     }),
@@ -137,9 +137,14 @@ CRFpoly <- S7::new_class(
     vcov = class_numeric,
     coefficients = class_coefficients,
     fitted.values = new_property(class_vector, getter = function(self) {
+      X <- self@model.matrix@model.matrix
+      if (!identical(attr(X, "coefficient.order"), "column-major")) {
+        columns <- as.vector(t(matrix(seq_len((self@degree + 1)^2), self@degree + 1)))
+        X <- X[, columns, drop = FALSE]
+      }
       beta <- rep(0, (self@degree + 1)^2)
       beta[self@model.matrix@idx] <- self@coefficients@coefficients
-      self@model.matrix@model.matrix %*% beta
+      X %*% beta
     }),
     loglik = class_double,
     call = class_call
@@ -153,6 +158,7 @@ CRFpoly <- S7::new_class(
     loglik,
     call = call
   ) {
+    attr(model.matrix, "coefficient.order") <- "column-major"
     new_object(
       S7_object(),
       degree = method.args$degree,

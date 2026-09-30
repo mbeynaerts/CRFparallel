@@ -14,9 +14,9 @@ fit <- S7::new_generic("fit", "biSurv")
 #'   a delete-one score-based sandwich covariance. Default is `TRUE`. Set to
 #'   `FALSE` to skip the extra data preparations. Ignored for other methods.
 #'
-#' @details Spline coefficients use the same tensor basis ordering as
-#'   `predict()`, with the second margin varying fastest. Fits produced before
-#'   this correction should be refitted to use the corrected fitting convention.
+#' @details Coefficients use column-major tensor ordering, with the first
+#'   margin varying fastest. Prediction uses the same ordering. Models fitted
+#'   using the temporary row-major fitting convention should be refitted.
 #'   For spline fits, `@vcov` retains the Hessian-based covariance,
 #'   `@hessian` and `@penalized.hessian` retain the final Hessians, and
 #'   `@jackknife$vcov` contains the additional sandwich covariance when requested.

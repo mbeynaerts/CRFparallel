@@ -1,8 +1,8 @@
 # CRFparallel 0.1.0
 
-* `fit()` now uses prediction's tensor coefficient ordering in spline and
-  polynomial fitting, including gradients and Hessians. Existing models should
-  be refitted to use the corrected convention.
+* `fit()` retains the original column-major coefficient ordering. `predict()`
+  and spline tensor penalties now agree with that ordering. Models fitted using
+  the temporary row-major fitting convention should be refitted.
 * `fit(method = "spline")` additionally stores a delete-one score sandwich in
   `@jackknife$vcov`, and retains the final unpenalized and penalized Hessians.
   `@vcov` keeps its existing Hessian-based formula. Use `jackknife = FALSE` to

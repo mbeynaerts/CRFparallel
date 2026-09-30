@@ -110,7 +110,7 @@ struct HessianWorker : public RcppParallel::Worker {
         // Vectorized row fill
         arma::rowvec r1 = X1.row(row_i);
         arma::rowvec r2 = X2.row(row_j);
-        D_sub.row(k) = arma::kron(r1, r2);
+        D_sub.row(k) = arma::vectorise(r1.t() * r2).t();
       }
       
       arma::colvec w_sub = weights.subvec(b, b + current_batch - 1);
@@ -133,7 +133,7 @@ double loglikC(arma::colvec& x,
                const arma::mat& X2) {
 
   int dim = X1.n_cols;
-  
+
   DataInput input(datalist);
   
   const arma::colvec& riskset1 = input.get_riskset1();
@@ -151,7 +151,7 @@ double loglikC(arma::colvec& x,
   
   // Calculation of logtheta
   arma::mat coefmat(x.memptr(), dim, dim, false, true);
-  arma::mat logtheta = X1 * coefmat.t() * X2.t();
+  arma::mat logtheta = X1 * coefmat * X2.t();
   arma::colvec logtheta2 = arma::vectorise(logtheta);
   arma::colvec logtheta1 = arma::vectorise(logtheta.t());
 
@@ -176,8 +176,8 @@ arma::vec gradient_fast(arma::colvec& x,
   arma::mat coefmat(x.memptr(), dim, dim, false, true);
   
   // 2. Calculate logtheta
-  // Coefficients follow row_kron(X1, X2): the X2 basis varies fastest.
-  arma::mat logtheta = X1 * coefmat.t() * X2.t();
+  // logtheta(i, j) = X1.row(i) * coefmat * X2.row(j).t()
+  arma::mat logtheta = X1 * coefmat * X2.t();
   arma::colvec logtheta2(logtheta.memptr(), logtheta.n_elem, false, true);
   arma::colvec logtheta1 = vectorise(logtheta.t());
 
@@ -215,7 +215,7 @@ arma::vec gradient_fast(arma::colvec& x,
   arma::mat grad_mat = -(X1.t() * W1.t() * X2) - (X1.t() * W2 * X2);
   
   // 5. Return as a vector
-  return arma::vectorise(grad_mat.t());
+  return arma::vectorise(grad_mat);
 }
 
 // [[Rcpp::export]]
@@ -242,7 +242,7 @@ arma::mat hessian_fast(arma::colvec& x, // Cannot be constant due to advanced co
   
   // Calculate logtheta
   arma::mat coefmat(x.memptr(), dim, dim, false, true);
-  arma::mat logtheta = X1 * coefmat.t() * X2.t();
+  arma::mat logtheta = X1 * coefmat * X2.t();
   arma::colvec logtheta2 = arma::vectorise(logtheta);
   arma::colvec logtheta1 = arma::vectorise(logtheta.t());
 
@@ -274,8 +274,8 @@ arma::mat hessian_fast(arma::colvec& x, // Cannot be constant due to advanced co
     // parallelFor(0, totalparam, worker);
     
     for (int m = 0; m < totalparam; ++m) {
-      int i = m / dim;
-      int j = m % dim;
+      int i = m % dim;
+      int j = m / dim;
 
       arma::mat K = arma::kron(X1.col(i), X2.col(j).t());
 
@@ -323,7 +323,7 @@ arma::mat hessian_fast_efficient(arma::colvec& x,
   
   // 1. Calculate logtheta with zero-copy view
   arma::mat coefmat(x.memptr(), dim, dim, false, true);
-  arma::mat logtheta = X1 * coefmat.t() * X2.t();
+  arma::mat logtheta = X1 * coefmat * X2.t();
   
   // 2. Common weights (vectorise(..., 0) ensures no copy if possible)
   arma::colvec logtheta2 = arma::vectorise(logtheta);
@@ -353,8 +353,8 @@ arma::mat hessian_fast_efficient(arma::colvec& x,
   arma::mat D2(idxN2.n_elem, totalparam);
 
   for (int m = 0; m < totalparam; ++m) {
-    int i = m / dim; // Column of X1
-    int j = m % dim; // Column of X2
+    int i = m % dim; // Column of X1
+    int j = m / dim; // Column of X2
   
     // Original: d2 = vectorise(X1.col(i) * X2.col(j).t())
     // This is an outer product. 
@@ -408,7 +408,7 @@ arma::mat hessian_fast_batched(arma::colvec& x,
   
   // 1. Calculate common weights (as before)
   arma::mat coefmat(x.memptr(), dim, dim, false, true);
-  arma::mat logtheta = X1 * coefmat.t() * X2.t();
+  arma::mat logtheta = X1 * coefmat * X2.t();
   
   arma::colvec logtheta1 = arma::vectorise(logtheta.t());
   arma::colvec logtheta2 = arma::vectorise(logtheta);
@@ -441,7 +441,7 @@ arma::mat hessian_fast_batched(arma::colvec& x,
       
       // Fill the row of D1_sub corresponding to the m parameters
       for (int m = 0; m < totalparam; ++m) {
-        D1_sub(k, m) = X1(row_i, m / dim) * X2(row_j, m % dim);
+        D1_sub(k, m) = X1(row_i, m % dim) * X2(row_j, m / dim);
       }
     }
   
@@ -463,7 +463,7 @@ arma::mat hessian_fast_batched(arma::colvec& x,
       arma::uword row_j = idx / n1;
     
       for (int m = 0; m < totalparam; ++m) {
-        D2_sub(k, m) = X1(row_i, m / dim) * X2(row_j, m % dim);
+        D2_sub(k, m) = X1(row_i, m % dim) * X2(row_j, m / dim);
       }
     }
   
@@ -496,7 +496,7 @@ arma::mat hessian_fast_batched_parallel(arma::colvec& x,
 
   // 1. Calculate common weights (as before)
   arma::mat coefmat(x.memptr(), dim, dim, false, true);
-  arma::mat logtheta = X1 * coefmat.t() * X2.t();
+  arma::mat logtheta = X1 * coefmat * X2.t();
   
   arma::colvec logtheta1 = arma::vectorise(logtheta.t());
   arma::colvec logtheta2 = arma::vectorise(logtheta);
@@ -528,10 +528,23 @@ arma::mat hessian_fast_batched_parallel(arma::colvec& x,
 arma::mat logtheta_poly(arma::vec& beta,
                         const arma::mat& X1,
                         const arma::mat& X2,
-                        const arma::uvec& keep_idx) {
-  arma::mat beta_mat(X2.n_cols, X1.n_cols, arma::fill::zeros);
-  beta_mat.elem(keep_idx) = beta;
-  return X1 * beta_mat.t() * X2.t();
+                        int poly_order = 3) {
+  int dim = X1.n_cols;
+
+  arma::mat beta_mat = arma::zeros<arma::mat>(dim, dim);
+  int k = 0;
+  for (int j = 0; j < dim; ++j) {
+    for (int i = 0; i < dim; ++i) {
+      // Only map coefficients where the combined power is <= poly_order
+      if (i + j <= poly_order) {
+        beta_mat(i, j) = beta(k++);
+      }
+    }
+  }
+
+  arma::mat logtheta = X1 * beta_mat * X2.t();
+
+  return logtheta;
 }
 
 // [[Rcpp::export]]
@@ -545,8 +558,8 @@ arma::vec gradient_poly_fast(arma::colvec& x,
   DataInput input(datalist);
 
   // 2. Calculate logtheta
-  // Coefficients follow row_kron(X1, X2): the X2 basis varies fastest.
-  arma::mat logtheta = logtheta_poly(x, X1, X2, keep_idx);
+  // logtheta(i, j) = X1.row(i) * coefmat * X2.row(j).t()
+  arma::mat logtheta = logtheta_poly(x, X1, X2);
   arma::colvec logtheta2(logtheta.memptr(), logtheta.n_elem, false, true);
   arma::colvec logtheta1 = vectorise(logtheta.t());
   
@@ -584,8 +597,7 @@ arma::vec gradient_poly_fast(arma::colvec& x,
   arma::mat grad_mat = -(X1.t() * W1.t() * X2) - (X1.t() * W2 * X2);
   
   // 5. Return as a vector
-  arma::mat ordered_grad = grad_mat.t();
-  return ordered_grad.elem(keep_idx);
+  return grad_mat.elem(keep_idx);
 }
 
 // [[Rcpp::export]]
@@ -611,7 +623,7 @@ arma::mat hessian_poly_batched_parallel(arma::colvec& x,
   int dim = X1.n_cols;
   
   // 1. Calculate common weights (as before)
-  arma::mat logtheta = logtheta_poly(x, X1, X2, keep_idx);
+  arma::mat logtheta = logtheta_poly(x, X1, X2);
   arma::colvec logtheta2(logtheta.memptr(), logtheta.n_elem, false, true);
   arma::colvec logtheta1 = vectorise(logtheta.t());
   
