@@ -10,6 +10,26 @@ fit <- S7::new_generic("fit", "biSurv")
 #' @param fs.control An optional list of control parameters for the generalized Fellner-Schall method. See [efs.control()] for details.
 #' @param ncores An integer specifying the number of cores to use for multi-threading. Default is 1.
 #' @param progress Logical indicating whether to print progress messages during model fitting. Default is `TRUE`.
+#' @param jackknife Logical indicating whether spline fits additionally calculate
+#'   a delete-one score-based sandwich covariance. Default is `TRUE`. Set to
+#'   `FALSE` to skip the extra data preparations. Ignored for other methods.
+#'
+#' @details Spline coefficients use the same tensor basis ordering as
+#'   `predict()`, with the second margin varying fastest. Fits produced before
+#'   this correction should be refitted to use the corrected fitting convention.
+#'   For spline fits, `@vcov` retains the Hessian-based covariance,
+#'   `@hessian` and `@penalized.hessian` retain the final Hessians, and
+#'   `@jackknife$vcov` contains the additional sandwich covariance when requested.
+#'   The jackknife evaluates scores at the fitted coefficients, recalculates
+#'   risk sets after each deletion, and holds knots, smoothing parameters and
+#'   penalty scaling fixed. It does not refit models or account for smoothing
+#'   selection uncertainty or smoothing bias. `@jackknife` is an empty list when
+#'   skipped. Prediction and summary continue to use `@vcov`.
+#'   `@jackknife$score.variance` stores the estimated variability of the total
+#'   unpenalized score, and `@jackknife$nobs` is the number of observation rows.
+#'   Independent observation rows are assumed. The additional covariance is
+#'   \eqn{A^{-1} J A^{-T}}, where \eqn{A} is the penalized Hessian and \eqn{J}
+#'   is estimated from centered delete-one score pseudovalues.
 #'
 #' @returns An object of class `CRFspline`, `CRFpoly` or `CRFbern` containing the fitted model parametersn and other relevant information depending on the method used for estimation.
 #'
@@ -21,7 +41,8 @@ method(fit, biSurv) <- function(
   nleqslv.control = list(),
   fs.control = list(),
   ncores = 1,
-  progress = TRUE
+  progress = TRUE,
+  jackknife = TRUE
 ) {
   # Check that method is valid
   method <- match.arg(method)
@@ -61,7 +82,8 @@ method(fit, biSurv) <- function(
       efs.control = efs.control.new,
       nleqslv.control = nleqslv.control.new,
       progress = progress,
-      ncores = ncores
+      ncores = ncores,
+      jackknife = jackknife
     )
   } else if (method == "polynomial") {
     fit <- estimate_poly(

@@ -12,7 +12,8 @@ fit(
   nleqslv.control = list(),
   fs.control = list(),
   ncores = 1,
-  progress = TRUE
+  progress = TRUE,
+  jackknife = TRUE
 )
 }
 \arguments{
@@ -29,10 +30,32 @@ fit(
 \item{ncores}{An integer specifying the number of cores to use for multi-threading. Default is 1.}
 
 \item{progress}{Logical indicating whether to print progress messages during model fitting. Default is \code{TRUE}.}
+
+\item{jackknife}{Logical indicating whether spline fits additionally calculate
+a delete-one score-based sandwich covariance. Default is \code{TRUE}. Set to
+\code{FALSE} to skip the extra data preparations. Ignored for other methods.}
 }
 \value{
 An object of class \code{CRFspline}, \code{CRFpoly} or \code{CRFbern} containing the fitted model parametersn and other relevant information depending on the method used for estimation.
 }
 \description{
 Fit the cross ratio functions using splines, polynomials or Bernstein polynomials.
+}
+\details{
+Spline coefficients use the same tensor basis ordering as
+\code{predict()}, with the second margin varying fastest. Fits produced before
+this correction should be refitted to use the corrected fitting convention.
+For spline fits, \verb{@vcov} retains the Hessian-based covariance,
+\verb{@hessian} and \verb{@penalized.hessian} retain the final Hessians, and
+\verb{@jackknife$vcov} contains the additional sandwich covariance when requested.
+The jackknife evaluates scores at the fitted coefficients, recalculates
+risk sets after each deletion, and holds knots, smoothing parameters and
+penalty scaling fixed. It does not refit models or account for smoothing
+selection uncertainty or smoothing bias. \verb{@jackknife} is an empty list when
+skipped. Prediction and summary continue to use \verb{@vcov}.
+\verb{@jackknife$score.variance} stores the estimated variability of the total
+unpenalized score, and \verb{@jackknife$nobs} is the number of observation rows.
+Independent observation rows are assumed. The additional covariance is
+\eqn{A^{-1} J A^{-T}}, where \eqn{A} is the penalized Hessian and \eqn{J}
+is estimated from centered delete-one score pseudovalues.
 }

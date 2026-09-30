@@ -74,6 +74,12 @@ CRFspline <- S7::new_class(
       }
     ),
     vcov = class_numeric,
+    hessian = new_property(class_numeric, default = matrix(numeric(), 0, 0)),
+    penalized.hessian = new_property(
+      class_numeric,
+      default = matrix(numeric(), 0, 0)
+    ),
+    jackknife = new_property(class_list, default = list()),
     coefficients = class_coefficients,
     lambda = class_vector,
     fitted.values = new_property(class_vector, getter = function(self) {
@@ -97,7 +103,10 @@ CRFspline <- S7::new_class(
     loglik,
     reml,
     iterations,
-    call
+    call,
+    hessian = matrix(numeric(), 0, 0),
+    penalized.hessian = matrix(numeric(), 0, 0),
+    jackknife = list()
   ) {
     new_object(
       S7_object(),
@@ -105,6 +114,9 @@ CRFspline <- S7::new_class(
       # splines2 = splines2_list,
       splines2 = class_splines2list(splines2_list),
       vcov = vcov,
+      hessian = hessian,
+      penalized.hessian = penalized.hessian,
+      jackknife = jackknife,
       coefficients = class_coefficients(coefficients),
       lambda = lambda,
       loglik = loglik,

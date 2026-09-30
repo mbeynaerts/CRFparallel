@@ -9,13 +9,15 @@ prepare_data <- function(y, ncores = 1) {
 
   X <- as.matrix(cbind(t1, t2))
   delta <- as.matrix(cbind(cens1, cens2))
+  row_order <- seq_len(nrow(X))
 
   ## Check whether first delta1=delta2=1
 
   row_index <- which(delta[, 1] == 1 & delta[, 2] == 1, arr.ind = TRUE)[1] # First observation with delta1=delta2=1
 
   # Switch rows
-  if (row_index > 1) {
+  if (!is.na(row_index) && row_index > 1) {
+    row_order[c(1, row_index)] <- row_order[c(row_index, 1)]
     tmp_row_X <- X[1, ]
     tmp_row_delta <- delta[1, ]
 
@@ -91,6 +93,7 @@ prepare_data <- function(y, ncores = 1) {
   return(list(
     X = X,
     delta = delta,
+    row_order = row_order,
     idxN1 = idxN1 - 1, # C++ indexing (starts at 0)
     idxN2 = idxN2 - 1, # C++ indexing (starts at 0)
     riskset1 = N1[idxN1],

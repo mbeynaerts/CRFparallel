@@ -6,8 +6,12 @@ estimate_spline <- function(
   efs.control = list(),
   nleqslv.control = list(),
   progress = TRUE,
-  ncores = 1
+  ncores = 1,
+  jackknife = TRUE
 ) {
+  if (!is.logical(jackknife) || length(jackknife) != 1L || is.na(jackknife)) {
+    cli::cli_abort("{.arg jackknife} must be TRUE or FALSE.")
+  }
   RcppParallel::setThreadOptions(numThreads = ncores)
   on.exit(RcppParallel::setThreadOptions(numThreads = 1), add = TRUE)
 
@@ -225,11 +229,31 @@ estimate_spline <- function(
     }
   }
 
+  penalized.hessian <- fit$hessian + lambda.new[1] * S1 + lambda.new[2] * S2
+  bread <- solve(penalized.hessian)
+  jackknife.result <- list()
+  if (jackknife) {
+    if (progress) {
+      cli::cli_progress_step("Calculating delete-one jackknife covariance")
+    }
+    jackknife.result <- jackknife_spline(
+      coef.vector = fit$beta,
+      X1 = obj1$X,
+      X2 = obj2$X,
+      datalist = datalist,
+      bread = bread,
+      ncores = ncores
+    )
+  }
+
   final <- CRFspline(
     model.matrix = row_kron(obj1$X, obj2$X),
     idx = seq_len(ncoef),
     splines2_list = list(X1 = obj1$X, X2 = obj2$X),
-    vcov = 2 * solve(fit$hessian + lambda.new[1] * S1 + lambda.new[2] * S2),
+    vcov = 2 * bread,
+    hessian = fit$hessian,
+    penalized.hessian = penalized.hessian,
+    jackknife = jackknife.result,
     lambda = lambda.new,
     coefficients = fit$beta,
     loglik = fit$ll,
