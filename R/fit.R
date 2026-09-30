@@ -24,7 +24,8 @@ fit <- S7::new_generic("fit", "biSurv")
 #'   risk sets after each deletion, and holds knots, smoothing parameters and
 #'   penalty scaling fixed. It does not refit models or account for smoothing
 #'   selection uncertainty or smoothing bias. `@jackknife` is an empty list when
-#'   skipped. Prediction and summary continue to use `@vcov`.
+#'   skipped. Prediction standard errors, confidence intervals and coefficient
+#'   summaries use `@jackknife$vcov` when available and otherwise use `@vcov`.
 #'   `@jackknife$score.variance` stores the estimated variability of the total
 #'   unpenalized score, and `@jackknife$nobs` is the number of observation rows.
 #'   Independent observation rows are assumed. The additional covariance is

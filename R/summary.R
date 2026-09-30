@@ -1,7 +1,11 @@
 summary <- S7::new_external_generic("base", "summary", "object")
 
 S7::method(summary, CRFspline) <- function(object) {
-  se <- sqrt(diag(object@vcov))
+  covariance <- S7::props(object)$jackknife$vcov
+  if (is.null(covariance)) {
+    covariance <- object@vcov
+  }
+  se <- sqrt(diag(covariance))
   summary_list <- list(
     call = object@call,
     method = "spline",
@@ -9,8 +13,8 @@ S7::method(summary, CRFspline) <- function(object) {
     se = se,
     p025 = coef(object) - 1.96 * se,
     p975 = coef(object) + 1.96 * se,
-    degree = attr(object@splines2[[1]], "degree"),
-    dim = ncol(object@model.matrix@model.matrix),
+    degree = attr(object@splines2@splines2.x, "degree"),
+    dim = ncol(object@model.matrix@model.matrix)
   )
   class(summary_list) <- "summary"
   return(summary_list)

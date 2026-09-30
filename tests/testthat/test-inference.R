@@ -186,7 +186,7 @@ test_that("spline fits retain both covariances and final Hessians", {
     fs.control = list(maxiter = 4), progress = FALSE
   )
 
-  enabled <- do.call(CRFparallel::fit, args)
+  enabled <- do.call(CRFparallel::fit, c(args, list(jackknife = TRUE)))
   disabled <- do.call(CRFparallel::fit, c(args, list(jackknife = FALSE)))
 
   expect_equal(enabled@coefficients@coefficients, disabled@coefficients@coefficients)
@@ -195,7 +195,20 @@ test_that("spline fits retain both covariances and final Hessians", {
   expect_equal(dim(enabled@hessian), c(25L, 25L))
   expect_equal(dim(enabled@jackknife$vcov), c(25L, 25L))
   expect_equal(disabled@jackknife, list())
-  expect_equal(predict(enabled, se.fit = TRUE), predict(disabled, se.fit = TRUE))
+  X <- CRFparallel:::row_kron(
+    enabled@splines2@splines2.y,
+    enabled@splines2@splines2.x
+  )
+  expect_equal(
+    predict(enabled, se.fit = TRUE)$.std_error,
+    sqrt(rowSums((X %*% enabled@jackknife$vcov) * X))
+  )
+  expect_equal(
+    predict(disabled, se.fit = TRUE)$.std_error,
+    sqrt(rowSums((X %*% disabled@vcov) * X))
+  )
+  expect_equal(summary(enabled)$se, sqrt(diag(enabled@jackknife$vcov)))
+  expect_equal(summary(disabled)$se, sqrt(diag(disabled@vcov)))
   saved <- tempfile(fileext = ".rds")
   on.exit(unlink(saved), add = TRUE)
   saveRDS(enabled, saved)

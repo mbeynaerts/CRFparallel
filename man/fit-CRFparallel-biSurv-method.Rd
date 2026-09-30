@@ -52,7 +52,8 @@ The jackknife evaluates scores at the fitted coefficients, recalculates
 risk sets after each deletion, and holds knots, smoothing parameters and
 penalty scaling fixed. It does not refit models or account for smoothing
 selection uncertainty or smoothing bias. \verb{@jackknife} is an empty list when
-skipped. Prediction and summary continue to use \verb{@vcov}.
+skipped. Prediction standard errors, confidence intervals and coefficient
+summaries use \verb{@jackknife$vcov} when available and otherwise use \verb{@vcov}.
 \verb{@jackknife$score.variance} stores the estimated variability of the total
 unpenalized score, and \verb{@jackknife$nobs} is the number of observation rows.
 Independent observation rows are assumed. The additional covariance is

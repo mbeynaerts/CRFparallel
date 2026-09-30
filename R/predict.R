@@ -133,7 +133,11 @@ S7::method(predict, CRFspline) <- function(
   }
 
   if (se.fit || interval != "none") {
-    se.logtheta <- sqrt(rowSums((X %*% object@vcov) * X))
+    covariance <- S7::props(object)$jackknife$vcov
+    if (is.null(covariance)) {
+      covariance <- object@vcov
+    }
+    se.logtheta <- sqrt(rowSums((X %*% covariance) * X))
   }
 
   if (se.fit) {
