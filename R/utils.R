@@ -11,6 +11,7 @@ tensor_product <- function(X1, X2, coef.vector) {
   return(spline)
 }
 
+# Calculate the generalized inverse of a symmetric matrix
 sym_ginv <- function(x, tol = sqrt(.Machine$double.eps)) {
   x <- (x + t(x)) / 2
   ev <- eigen(x, symmetric = TRUE)
@@ -25,8 +26,7 @@ sym_ginv <- function(x, tol = sqrt(.Machine$double.eps)) {
 keep_indices <- function(poly_degree = 3, restrict_degree = 3) {
   dim_mat <- poly_degree + 1
 
-  # Create a dummy matrix to find the indices
-  # We use column-major order to match Armadillo/R defaults
+  # Create a column-major dummy matrix to find the indices
   dummy_mat <- matrix(0, nrow = dim_mat, ncol = dim_mat)
   keep_indices <- c()
 
@@ -47,6 +47,7 @@ keep_indices <- function(poly_degree = 3, restrict_degree = 3) {
   return(as.integer(keep_indices))
 }
 
+# Check validity of knots supplied in spline.control()
 check_knots <- function(knots, type, dim, degree) {
   # Check whether exactly two list elements are provided
   if (length(knots) != 2) {
@@ -64,7 +65,7 @@ check_knots <- function(knots, type, dim, degree) {
       cli::cli_alert("Knots should be ordered in ascending sequence.")
     }
     if (type == "ps") {
-      # Check whether knots for P-splines are evenly spaced
+      # Check whether knots for P-splines are equidistant
       if (!all.equal(diff(knots1)) || !all.equal(diff(knots2))) {
         cli::cli_abort(
           "Knots should be evenly spaced when specifying type 'ps'."
