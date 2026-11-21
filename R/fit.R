@@ -10,14 +10,11 @@ fit <- S7::new_generic("fit", "biSurv")
 #' @param fs.control An optional list of control parameters for the generalized Fellner-Schall method. See [efs.control()] for details.
 #' @param ncores An integer specifying the number of cores to use for multi-threading. Default is 1.
 #' @param progress Logical indicating whether to print progress messages during model fitting. Default is `TRUE`.
-#' @param jackknife Logical indicating whether spline fits additionally calculate
-#'   a delete-one score-based sandwich covariance. Default is `TRUE`. Set to
-#'   `FALSE` to skip the extra data preparations. Ignored for other methods.
+#' @param jackknife Logical indicating whether to calculate
+#'   a delete-one score-based sandwich covariance. Default is `FALSE`. Ignored for other methods.
 #'
 #' @details Coefficients use column-major tensor ordering, with the first
-#'   margin varying fastest. Prediction uses the same ordering. Models fitted
-#'   using the temporary row-major fitting convention should be refitted.
-#'   For spline fits, `@vcov` retains the Hessian-based covariance,
+#'   margin varying fastest. For spline fits, `@vcov` retains the Hessian-based covariance,
 #'   `@hessian` and `@penalized.hessian` retain the final Hessians, and
 #'   `@jackknife$vcov` contains the additional sandwich covariance when requested.
 #'   The jackknife evaluates scores at the fitted coefficients, recalculates
@@ -32,7 +29,7 @@ fit <- S7::new_generic("fit", "biSurv")
 #'   \eqn{A^{-1} J A^{-T}}, where \eqn{A} is the penalized Hessian and \eqn{J}
 #'   is estimated from centered delete-one score pseudovalues.
 #'
-#' @returns An object of class `CRFspline`, `CRFpoly` or `CRFbern` containing the fitted model parametersn and other relevant information depending on the method used for estimation.
+#' @returns An object of class `CRFspline`, `CRFpoly` or `CRFbern` containing the fitted model parameters and other relevant information depending on the method used for estimation.
 #'
 #' @export
 method(fit, biSurv) <- function(
@@ -43,7 +40,7 @@ method(fit, biSurv) <- function(
   fs.control = list(),
   ncores = 1,
   progress = TRUE,
-  jackknife = TRUE
+  jackknife = FALSE
 ) {
   # Check that method is valid
   method <- match.arg(method)
