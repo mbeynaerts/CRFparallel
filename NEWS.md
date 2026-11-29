@@ -3,10 +3,10 @@
 * `fit()` retains the original column-major coefficient ordering. `predict()`
   and spline tensor penalties now agree with that ordering. Models fitted using
   the temporary row-major fitting convention should be refitted.
-* `fit(method = "spline")` additionally stores a delete-one score sandwich in
-  `@jackknife$vcov`, and retains the final unpenalized and penalized Hessians.
-  `@vcov` keeps its existing Hessian-based formula. Use `jackknife = FALSE` to
-  skip the extra calculation. Knots, penalties and smoothing parameters are held
+* `fit(method = "spline")` retains the final unpenalized and penalized
+  Hessians, and with `jackknife = TRUE` also computes a delete-one score
+  sandwich covariance stored in `@jackknife$vcov`. `@vcov` keeps its existing
+  Hessian-based formula. Knots, penalties and smoothing parameters are held
   fixed for the jackknife. `predict()` and `summary()` use `@vcov` by default
   and gain `vcov = "jackknife"` to use the jackknife covariance instead.
 
@@ -37,6 +37,8 @@
   column names, and detects univariate censoring correctly. `is.biSurv()`
   returns `FALSE` for other objects.
 * `logLik()` of spline fits reports the effective degrees of freedom.
+* `fitted()` and `predict()` without `new_data` return spline and polynomial
+  fits in the order of the data.
 * A warning is given when the generalized Fellner-Schall method does not
   converge.
-* Windows builds no longer force C++11 (the code requires C++17).
+* Builds no longer force C++11; the compiler's default C++ standard is used.

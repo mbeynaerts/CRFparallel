@@ -79,7 +79,7 @@ estimate_poly <- function(
 
   final <- CRFpoly(
     poly.control,
-    model.matrix = model.matrix,
+    model.matrix = model.matrix[datalist$row_order, , drop = FALSE],
     idx = idx + 1, # Convert C++ idx to R idx
     vcov = solve(V),
     coefficients = beta$x,

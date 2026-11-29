@@ -104,8 +104,8 @@ double bernstein_log_crf(double s1, double s2, int m, double tau1, double tau2,
                          arma::vec &p2_acc) {
   // Clamp the weights to avoid log(0) in the Bernstein basis.
   const double eps = 1e-10;
-  double w1 = std::clamp((s1 - tau1) / (1.0 - tau1), eps, 1.0 - eps);
-  double w2 = std::clamp((s2 - tau2) / (1.0 - tau2), eps, 1.0 - eps);
+  double w1 = std::min(std::max((s1 - tau1) / (1.0 - tau1), eps), 1.0 - eps);
+  double w2 = std::min(std::max((s2 - tau2) / (1.0 - tau2), eps), 1.0 - eps);
 
   double inv_w1 = 1.0 / (w1 * (1.0 - w1));
   double inv_w2 = 1.0 / (w2 * (1.0 - w2));

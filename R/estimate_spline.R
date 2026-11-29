@@ -250,10 +250,13 @@ estimate_spline <- function(
     )
   }
 
+  X1 <- stats::predict(obj1$X, newx = y[, "time1"])
+  X2 <- stats::predict(obj2$X, newx = y[, "time2"])
+
   final <- CRFspline(
-    model.matrix = row_kron(obj2$X, obj1$X),
+    model.matrix = row_kron(X2, X1),
     idx = seq_len(ncoef),
-    splines2_list = list(X1 = obj1$X, X2 = obj2$X),
+    splines2_list = list(X1 = X1, X2 = X2),
     vcov = 2 * bread,
     hessian = fit$hessian,
     penalized.hessian = penalized.hessian,

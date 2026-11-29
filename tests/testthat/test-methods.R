@@ -62,3 +62,22 @@ test_that("fitted.values, fitted and logLik work for spline fits", {
   expect_lt(attr(ll, "df"), length(coef(f)))
   expect_equal(attr(ll, "nobs"), 30L)
 })
+
+test_that("fitted values follow the data order when the first row is not a double event", {
+  i <- seq_len(30)
+  t1 <- i / 15
+  t2 <- ((i * 7) %% 31) / 15
+  y <- biSurv(t1, t2, event1 = c(0, rep(1, 29)), event2 = rep(1, 30))
+  new_data <- data.frame(t1 = t1, t2 = t2)
+
+  f <- suppressWarnings(fit(
+    y, method = "spline", control = list(dim = 5),
+    fs.control = list(maxiter = 4), progress = FALSE
+  ))
+  expect_equal(fitted(f), predict(f, new_data = new_data)$.pred)
+  expect_equal(predict(f)$.pred, fitted(f))
+
+  p <- suppressWarnings(fit(y, method = "polynomial", progress = FALSE))
+  expect_equal(fitted(p), predict(p, new_data = new_data)$.pred)
+  expect_equal(predict(p)$.pred, fitted(p))
+})
