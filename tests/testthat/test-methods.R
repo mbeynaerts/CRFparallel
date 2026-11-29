@@ -39,6 +39,21 @@ test_that("summary objects print and return a coefficient table", {
   expect_output(print(s), "Covariance: jackknife")
 })
 
+test_that("summary methods dispatch from outside the package namespace", {
+  # Tests run in an environment that inherits from the namespace, where the
+  # S3 methods are visible lexically. Evaluate from an environment whose
+  # parent is the base namespace, like a user's session, so that only the
+  # registered S3 methods can be found.
+  s <- summary(spline_fit())
+  user_env <- new.env(parent = baseenv())
+  assign("s", s, envir = user_env)
+  tab <- evalq(stats::coef(s), user_env)
+  expect_true(is.matrix(tab))
+  expect_equal(colnames(tab), c("Estimate", "Std. Error", "2.5 %", "97.5 %"))
+  expect_output(evalq(print(s), user_env), "Covariance: independence")
+  expect_output(evalq(print(s), user_env), "Coefficients:")
+})
+
 test_that("predict uses the requested spline covariance for intervals", {
   f <- spline_fit()
   new_data <- data.frame(t1 = c(0.5, 1), t2 = c(1, 0.5))
