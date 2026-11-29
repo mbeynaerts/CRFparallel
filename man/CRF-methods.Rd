@@ -5,35 +5,59 @@
 \title{Methods for fitted cross-ratio models}
 \description{
 Methods for the objects of class \code{CRFspline}, \code{CRFpoly} and \code{CRFbern}
-returned by \code{\link[=fit]{fit()}}.
+returned by \link[=fit.biSurv]{fit()}.
 }
 \section{Prediction}{
 
-\code{predict(object, new_data = NULL, se.fit = FALSE, interval = c("none", "confidence"), level = 0.95, log = TRUE, vcov = c("independence", "jackknife"))} returns a data frame with the predicted log cross-ratio
-function (\code{.pred}), or the cross-ratio function when \code{log = FALSE}.
-Without \code{new_data}, predictions are made at the observed time pairs.
+
+\if{html}{\out{<div class="sourceCode">}}\preformatted{predict(object, new_data = NULL, se.fit = FALSE,
+        interval = c("none", "confidence"), level = 0.95, log = TRUE,
+        vcov = c("independence", "jackknife"))
+}\if{html}{\out{</div>}}
+
+returns a data frame with the predicted log cross-ratio function
+(\code{.pred}), or the cross-ratio function when \code{log = FALSE}.
+Without \code{new_data}, predictions are made at the observed time pairs, in the
+order of the data.
 \code{new_data} is a data frame with two numeric columns of event times; its
 columns are returned as \code{t1} and \code{t2}. When \code{se.fit = TRUE}, the column
 \code{.std_error} contains standard errors (on the CRF scale obtained with the
 delta method when \code{log = FALSE}), and \code{interval = "confidence"} adds Wald
 confidence limits \code{.pred_lower} and \code{.pred_upper} at confidence level
-\code{level}. For spline fits, \code{vcov} selects the covariance matrix: the
-Hessian-based covariance in \verb{@vcov} (\code{"independence"}, the default) or the
-delete-one jackknife covariance in \verb{@jackknife$vcov} (\code{"jackknife"}, only
-available when the model was fitted with \code{jackknife = TRUE}). Bernstein fits
-only support \code{new_data} and \code{log}.
+\code{level}. On the CRF scale the limits are the exponentiated limits of the
+log CRF. The intervals are pointwise, not simultaneous.
+
+For spline fits, \code{vcov} selects the covariance matrix: the Hessian-based
+covariance in \verb{@vcov} (\code{"independence"}, the default) or the delete-one
+jackknife covariance in \verb{@jackknife$vcov} (\code{"jackknife"}, only available
+when the model was fitted with \code{jackknife = TRUE}). Bernstein fits only
+support \code{new_data} and \code{log}.
+}
+
+\section{Summary}{
+
+
+\if{html}{\out{<div class="sourceCode">}}\preformatted{summary(object, level = 0.95, vcov = c("independence", "jackknife"))
+}\if{html}{\out{</div>}}
+
+returns an object of class \code{summary.CRF} with the coefficients, their
+standard errors and Wald confidence limits at confidence level \code{level},
+together with the convergence status of the fit. \code{vcov} is only available
+for spline fits, as in \code{predict()}. \code{coef()} of a summary returns the
+coefficient table, with the confidence limits labelled by their
+probabilities (e.g. \verb{2.5 \%} and \verb{97.5 \%} when \code{level = 0.95}). Not
+available for \code{CRFbern} objects.
 }
 
 \section{Other methods}{
 
 \itemize{
-\item \code{fitted(object)} returns the fitted log cross-ratio function at the
-observed time pairs.
+\item \code{print(object)} shows the call, the model, whether estimation converged
+and the coefficients.
+\item \code{fitted(object)} (or \code{fitted.values(object)}) returns the fitted log
+cross-ratio function at the observed time pairs, in the order of the
+data.
 \item \code{coef(object)} returns the estimated coefficients (not for \code{CRFbern}).
-\item \code{summary(object, vcov = c("independence", "jackknife"))} returns the
-coefficients with standard errors and 95\% Wald confidence limits (not for
-\code{CRFbern}; \code{vcov} only for spline fits, as in \code{predict()}).
-\code{coef()} of a summary returns this table.
 \item \code{logLik(object, REML = FALSE)} returns the log-likelihood (not for
 \code{CRFbern}). For spline fits, this is the penalized log-likelihood, or the
 restricted log-likelihood when \code{REML = TRUE}, and its \code{df} attribute holds
@@ -41,3 +65,27 @@ the effective degrees of freedom.
 }
 }
 
+\examples{
+set.seed(1)
+n <- 200
+u <- runif(n)
+w <- runif(n)
+v <- (u^-2 * (w^(-2 / 3) - 1) + 1)^(-1 / 2) # Clayton copula, CRF = 3
+y <- biSurv(-log(u), -log(v))
+f <- fit(y, method = "polynomial", progress = FALSE)
+
+# Cross-ratio function with 90\% pointwise confidence intervals
+grid <- data.frame(t1 = c(0.5, 1, 1.5), t2 = c(0.5, 1, 1.5))
+predict(f, new_data = grid, interval = "confidence", level = 0.9, log = FALSE)
+
+s <- summary(f, level = 0.9)
+s
+coef(s)
+
+head(fitted(f))
+logLik(f)
+
+}
+\seealso{
+\link[=fit.biSurv]{fit()} to fit the models.
+}

@@ -12,7 +12,6 @@ spline.control(
   lambda.init = c(1, 1),
   scale = TRUE,
   quantile = FALSE,
-  observed.region = FALSE,
   knots = NULL,
   knot.margin = 0.001
 )
@@ -32,8 +31,6 @@ spline.control(
 
 \item{quantile}{Logical indicating whether to use quantile-based knot placement. Default is \code{FALSE}. Note that quantile-based knots are not supported for spline of type \code{"ps"}.}
 
-\item{observed.region}{Logical indicating whether knot placement should be based on the observed data only (\code{TRUE}) or on the entire data including censored observations (\code{FALSE}). Currently \code{TRUE} is not supported and defaults to \code{FALSE}.}
-
 \item{knots}{An optional list of two numeric vectors, one per margin, each containing all \code{dim - degree + 1} knots of the B-spline basis in ascending order: the lower boundary knot, the interior knots and the upper boundary knot. All observed times must lie within the boundary knots, and knots must be equidistant for type \code{"ps"}. If \code{NULL}, knots are placed automatically based on \code{dim}, \code{degree}, \code{quantile} and \code{knot.margin}. Default is \code{NULL}.}
 
 \item{knot.margin}{Relative margin added to the observed time range for boundary knots. Ignored when \code{knots} is supplied. Default is \code{0.001}.}
@@ -42,5 +39,19 @@ spline.control(
 A named list of control parameters for spline-based estimation.
 }
 \description{
-Initializing spline parameters
+Control parameters for spline-based estimation, in which the log
+cross-ratio function is modelled with a tensor product of two B-spline
+bases with \code{dim} basis functions each. Pass them to \link[=fit.biSurv]{fit()} as
+\code{control}, either as a call to \code{spline.control()} or as a list of the
+arguments to change.
+}
+\examples{
+spline.control(dim = 8, type = "bs")
+
+# User-supplied knots: dim - degree + 1 = 5 knots per margin
+spline.control(dim = 7, knots = list(seq(0, 4, by = 1), seq(0, 2, by = 0.5)))
+
+}
+\seealso{
+\link[=fit.biSurv]{fit()}, \code{\link[=efs.control]{efs.control()}}
 }

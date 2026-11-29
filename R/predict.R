@@ -130,9 +130,7 @@ predict_output <- function(
   level,
   log
 ) {
-  if (!is.numeric(level) || length(level) != 1 || level <= 0 || level >= 1) {
-    cli::cli_abort("{.arg level} must be a single number between 0 and 1.")
-  }
+  check_level(level)
 
   pred <- as.vector(X %*% coefficients)
   out$.pred <- if (log) pred else exp(pred)

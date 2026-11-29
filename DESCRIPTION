@@ -15,6 +15,7 @@ License: GPL-3
 Encoding: UTF-8
 Imports:
     cli,
+    generics,
     nleqslv,
     Rcpp,
     RcppParallel,

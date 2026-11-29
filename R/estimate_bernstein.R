@@ -2,7 +2,8 @@ estimate_bernstein <- function(
   data,
   bernstein.control,
   progress,
-  ncores
+  ncores,
+  call = match.call()
 ) {
   RcppParallel::setThreadOptions(numThreads = ncores)
   on.exit(RcppParallel::setThreadOptions(numThreads = 1), add = TRUE)
@@ -46,7 +47,7 @@ estimate_bernstein <- function(
     marginal_km = km_list,
     copula = copula,
     time = data[, c("time1", "time2"), drop = FALSE],
-    call = match.call()
+    call = call
   )
 
   if (progress) {

@@ -1,5 +1,10 @@
 #' Initialize control parameters of the generalized Fellner-Schall method
 #'
+#' Control parameters for the generalized Fellner-Schall method, which selects
+#' the two smoothing parameters of spline fits. Pass them to
+#' [fit()][fit.biSurv] as `fs.control`, either as a call to `efs.control()` or
+#' as a list of the arguments to change.
+#'
 #' @param lambda.tol Absolute tolerance for the difference in smoothing parameters between subsequent iterations. Default is `0.1`.
 #' @param REML.tol Absolute tolerance for the difference in Restricted Maximum Likelihood between subsequent iterations. Default is `0.01`.
 #' @param ll.tol Absolute tolerance for the difference in log-likelihood between subsequent iterations. Default is `0.01`.
@@ -7,7 +12,19 @@
 #' @param lambda.max Maximum value of the smoothing parameters. Updated smoothing parameters are capped at this value. Default is `exp(15)`.
 #' @param step.control A logical indicating whether step acceleration in the generalized Fellner-Schall method is used. Default is `FALSE`.
 #'
+#' @details The iterations stop when, after more than three iterations, the
+#'   restricted log-likelihood changed by less than `REML.tol` over the last
+#'   four iterations and the smoothing parameters changed by less than
+#'   `lambda.tol`, or when the log-likelihood changed by less than `ll.tol`
+#'   between two subsequent iterations. The fit has converged when one of these
+#'   criteria stopped the iterations before `maxiter` was reached.
+#'
 #' @returns A named list of control parameters.
+#'
+#' @seealso [fit()][fit.biSurv], [spline.control()]
+#'
+#' @examples
+#' efs.control(maxiter = 200)
 #'
 #' @export
 efs.control <- function(
@@ -41,11 +58,21 @@ efs.control <- function(
 
 #' Initialize control parameters for `nleqslv` solvers
 #'
+#' Control parameters for [nleqslv::nleqslv()], which solves the estimating
+#' equations of the polynomial and spline fits. Pass them to
+#' [fit()][fit.biSurv] as `nleqslv.control`, either as a call to
+#' `nleqslv.control()` or as a list of the arguments to change.
+#'
 #' @param method A character string specifying the nonlinear equation solver to use. See the `method` argument in [nleqslv::nleqslv()] for details. Default is "Broyden".
 #' @param global A character string specifying the global strategy. See the `global` argument in [nleqslv::nleqslv()] for details. Default is "cline".
 #' @param ... Any other arguments passed to [nleqslv::nleqslv()]. See the `control` argument in [nleqslv::nleqslv()] for details.
 #'
 #' @returns A named list of control parameters.
+#'
+#' @seealso [fit()][fit.biSurv], [nleqslv::nleqslv()]
+#'
+#' @examples
+#' nleqslv.control(method = "Newton", maxit = 500)
 #'
 #' @export
 nleqslv.control <- function(method = "Broyden", global = "cline", ...) {
@@ -66,6 +93,12 @@ nleqslv.control <- function(method = "Broyden", global = "cline", ...) {
 
 #' Initializing spline parameters
 #'
+#' Control parameters for spline-based estimation, in which the log
+#' cross-ratio function is modelled with a tensor product of two B-spline
+#' bases with `dim` basis functions each. Pass them to [fit()][fit.biSurv] as
+#' `control`, either as a call to `spline.control()` or as a list of the
+#' arguments to change.
+#'
 #' @param type A character string specifying the type of penalty applied to the B-spline basis. Options are `"ps"` for B-splines with second-order difference penalty (P-splines), `"bs"` for B-splines with integrated squared derivative penalty, and `"gps"` for generalized P-splines. Default is `"ps"`.
 #' @param degree An integer specifying the degree of the spline basis. Default is 3.
 #' @param dim An integer specifying the number of basis functions to use in each dimension. Must be larger than `degree`. Default is 10.
@@ -73,11 +106,18 @@ nleqslv.control <- function(method = "Broyden", global = "cline", ...) {
 #' @param lambda.init Numeric vector with the two initial smoothing parameters. Default is `c(1, 1)`.
 #' @param scale Logical indicating whether to scale the penalty matrices for numerical stability. Default is `TRUE`.
 #' @param quantile Logical indicating whether to use quantile-based knot placement. Default is `FALSE`. Note that quantile-based knots are not supported for spline of type `"ps"`.
-#' @param observed.region Logical indicating whether knot placement should be based on the observed data only (`TRUE`) or on the entire data including censored observations (`FALSE`). Currently `TRUE` is not supported and defaults to `FALSE`.
 #' @param knots An optional list of two numeric vectors, one per margin, each containing all `dim - degree + 1` knots of the B-spline basis in ascending order: the lower boundary knot, the interior knots and the upper boundary knot. All observed times must lie within the boundary knots, and knots must be equidistant for type `"ps"`. If `NULL`, knots are placed automatically based on `dim`, `degree`, `quantile` and `knot.margin`. Default is `NULL`.
 #' @param knot.margin Relative margin added to the observed time range for boundary knots. Ignored when `knots` is supplied. Default is `0.001`.
 #'
 #' @returns A named list of control parameters for spline-based estimation.
+#'
+#' @seealso [fit()][fit.biSurv], [efs.control()]
+#'
+#' @examples
+#' spline.control(dim = 8, type = "bs")
+#'
+#' # User-supplied knots: dim - degree + 1 = 5 knots per margin
+#' spline.control(dim = 7, knots = list(seq(0, 4, by = 1), seq(0, 2, by = 0.5)))
 #'
 #' @export
 spline.control <- function(
@@ -88,7 +128,6 @@ spline.control <- function(
   lambda.init = c(1, 1),
   scale = TRUE,
   quantile = FALSE,
-  observed.region = FALSE, # TRUE not supported
   knots = NULL,
   knot.margin = 0.001
 ) {
@@ -112,6 +151,14 @@ spline.control <- function(
 
   if (!is.numeric(knot.margin) || length(knot.margin) != 1 || knot.margin < 0) {
     cli::cli_abort("{.arg knot.margin} must be a non-negative number.")
+  }
+
+  if (!isTRUE(scale) && !isFALSE(scale)) {
+    cli::cli_abort("{.arg scale} must be TRUE or FALSE.")
+  }
+
+  if (!isTRUE(quantile) && !isFALSE(quantile)) {
+    cli::cli_abort("{.arg quantile} must be TRUE or FALSE.")
   }
 
   if (!is.numeric(lambda.init) || length(lambda.init) != 2) {
@@ -138,7 +185,6 @@ spline.control <- function(
     lambda.init = lambda.init,
     scale = scale,
     quantile = quantile,
-    observed.region = FALSE,
     knots = knots,
     knot.margin = knot.margin
   )
@@ -147,10 +193,21 @@ spline.control <- function(
 
 #' Initializing polynomial parameters
 #'
+#' Control parameters for polynomial-based estimation, in which the log
+#' cross-ratio function is modelled with a bivariate polynomial. Pass them to
+#' [fit()][fit.biSurv] as `control`, either as a call to
+#' `polynomial.control()` or as a list of the arguments to change.
+#'
 #' @param degree An integer specifying the degree of the polynomial in each margin. Default is 3.
 #' @param restrict_degree An integer specifying the maximal total degree of the terms \eqn{t_1^a t_2^b} (\eqn{a + b \le} `restrict_degree`) included in the model. Cannot exceed `degree`. Default is 3.
 #'
 #' @returns A named list of control parameters for polynomial maximum likelihood estimation.
+#'
+#' @seealso [fit()][fit.biSurv]
+#'
+#' @examples
+#' # Terms t1^a * t2^b with a, b <= 2 and a + b <= 2
+#' polynomial.control(degree = 2, restrict_degree = 2)
 #'
 #' @export
 polynomial.control <- function(
@@ -175,9 +232,19 @@ polynomial.control <- function(
 
 #' Initializing Bernstein polynomial parameters
 #'
+#' Control parameters for the nonparametric Bernstein estimator, which is only
+#' available for univariately censored data. Pass them to
+#' [fit()][fit.biSurv] as `control`, either as a call to `bernstein.control()`
+#' or as a list of the arguments to change.
+#'
 #' @param m An integer specifying the Bernstein order. Default is 10.
 #'
 #' @returns A named list of control parameters for the Bernstein method.
+#'
+#' @seealso [fit()][fit.biSurv]
+#'
+#' @examples
+#' bernstein.control(m = 15)
 #'
 #' @export
 bernstein.control <- function(m = 10L) {

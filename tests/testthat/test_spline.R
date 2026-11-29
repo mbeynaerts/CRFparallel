@@ -25,7 +25,6 @@ test_that("spline penalties match constructed natural spline basis", {
   x <- seq(1, 10, length.out = 20)
   obj <- CRFparallel:::construct_spline(
     t = x,
-    delta = rep(1, length(x)),
     dim = 10,
     degree = 3,
     type = "ps"
@@ -38,7 +37,6 @@ test_that("integrated spline penalty constructs without band chol failure", {
   x <- seq(1, 10, length.out = 20)
   obj <- CRFparallel:::construct_spline(
     t = x,
-    delta = rep(1, length(x)),
     dim = 10,
     degree = 3,
     type = "bs"
@@ -66,8 +64,8 @@ test_that("band helpers match mgcv", {
 
 test_that("tensor penalties match tensor coefficient count", {
   x <- seq(1, 10, length.out = 20)
-  obj1 <- CRFparallel:::construct_spline(x, rep(1, length(x)), dim = 10)
-  obj2 <- CRFparallel:::construct_spline(x, rep(1, length(x)), dim = 10)
+  obj1 <- CRFparallel:::construct_spline(x, dim = 10)
+  obj2 <- CRFparallel:::construct_spline(x, dim = 10)
   S <- CRFparallel:::construct_tensor_penalty(obj1, obj2)
   ncoef <- ncol(obj1$X) * ncol(obj2$X)
 
@@ -90,6 +88,7 @@ test_that("CRFspline predict dispatches to S3 BSpline method", {
     loglik = 0,
     reml = 0,
     iterations = 1L,
+    converged = TRUE,
     call = quote(CRFparallel:::CRFspline())
   )
   new_data <- data.frame(t1 = c(2, 5), t2 = c(4, 8))

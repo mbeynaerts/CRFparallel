@@ -15,5 +15,16 @@ polynomial.control(degree = 3L, restrict_degree = 3L)
 A named list of control parameters for polynomial maximum likelihood estimation.
 }
 \description{
-Initializing polynomial parameters
+Control parameters for polynomial-based estimation, in which the log
+cross-ratio function is modelled with a bivariate polynomial. Pass them to
+\link[=fit.biSurv]{fit()} as \code{control}, either as a call to
+\code{polynomial.control()} or as a list of the arguments to change.
+}
+\examples{
+# Terms t1^a * t2^b with a, b <= 2 and a + b <= 2
+polynomial.control(degree = 2, restrict_degree = 2)
+
+}
+\seealso{
+\link[=fit.biSurv]{fit()}
 }

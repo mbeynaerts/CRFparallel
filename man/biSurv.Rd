@@ -23,12 +23,20 @@ An object of class \code{biSurv}. The \verb{@data} property holds a matrix
 with columns \code{time1}, \code{time2}, \code{event1} and \code{event2}. When censoring is
 univariate (both margins are censored by the same censoring time), it also
 contains the columns \code{timec} and \code{eventc}, and \verb{@univariate} is \code{TRUE}.
+Univariate censoring is required for \code{fit(method = "bernstein")}.
+\code{as.data.frame()} converts the object to a data frame with these columns.
 }
 \description{
-Create a bivariate survival object
+Combines two, possibly right-censored, event times per subject into the
+data object used by \link[=fit.biSurv]{fit()}.
 }
 \examples{
 d <- data.frame(t1 = c(1.2, 0.4, 2.3), t2 = c(0.8, 1.9, 0.5), d1 = c(1, 0, 1))
-biSurv(t1, t2, event1 = d1, data = d)
+y <- biSurv(t1, t2, event1 = d1, data = d)
+y@univariate
+as.data.frame(y)
 
+}
+\seealso{
+\link[=fit.biSurv]{fit()} to estimate the cross-ratio function.
 }

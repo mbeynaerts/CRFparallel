@@ -30,5 +30,23 @@ efs.control(
 A named list of control parameters.
 }
 \description{
-Initialize control parameters of the generalized Fellner-Schall method
+Control parameters for the generalized Fellner-Schall method, which selects
+the two smoothing parameters of spline fits. Pass them to
+\link[=fit.biSurv]{fit()} as \code{fs.control}, either as a call to \code{efs.control()} or
+as a list of the arguments to change.
+}
+\details{
+The iterations stop when, after more than three iterations, the
+restricted log-likelihood changed by less than \code{REML.tol} over the last
+four iterations and the smoothing parameters changed by less than
+\code{lambda.tol}, or when the log-likelihood changed by less than \code{ll.tol}
+between two subsequent iterations. The fit has converged when one of these
+criteria stopped the iterations before \code{maxiter} was reached.
+}
+\examples{
+efs.control(maxiter = 200)
+
+}
+\seealso{
+\link[=fit.biSurv]{fit()}, \code{\link[=spline.control]{spline.control()}}
 }

@@ -1,5 +1,20 @@
 # CRFparallel 0.1.0
 
+* `fit()` is now the generic re-exported from the generics package, so it no
+  longer masks (or is masked by) `generics::fit()` from tidymodels packages.
+  Unknown arguments, such as misspelled argument names, are an error.
+* Spline and polynomial fits gain a `@converged` property, shown by `print()`
+  and `summary()`. A spline fit has converged when the generalized
+  Fellner-Schall method stopped before `maxiter` iterations; a polynomial fit
+  when `nleqslv::nleqslv()` reports termination code 1 or 2.
+* `summary()` gains a `level` argument for the confidence level of the Wald
+  intervals (default 0.95). The columns of `coef()` of a summary are labelled
+  by the corresponding probabilities, e.g. `5 %` and `95 %` for `level = 0.9`.
+* The `@call` of a fitted model is now the user's `fit()` call instead of the
+  internal estimation call.
+* `spline.control()` checks that `scale` and `quantile` are `TRUE` or `FALSE`.
+* New README and examples for all exported functions.
+
 * `fit()` retains the original column-major coefficient ordering. `predict()`
   and spline tensor penalties now agree with that ordering. Models fitted using
   the temporary row-major fitting convention should be refitted.
@@ -12,6 +27,9 @@
 
 ## Breaking changes
 
+* The first argument of `fit()` is renamed from `biSurv` to `object`, as in
+  `generics::fit()`.
+* The unsupported `observed.region` argument of `spline.control()` is removed.
 * Only `biSurv` is exported as a class; the fitted-model classes `CRFspline`,
   `CRFpoly` and `CRFbern` are now internal.
 * `biSurv()` errors on tied times within a margin (the models assume no ties)

@@ -15,3 +15,8 @@ is.biSurv(x)
 \description{
 Test whether an object is a \code{biSurv} object
 }
+\examples{
+is.biSurv(biSurv(c(1, 2), c(2, 1)))
+is.biSurv(data.frame(t1 = 1, t2 = 2))
+
+}

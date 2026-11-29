@@ -8,6 +8,18 @@
 \description{
 Estimates the cross-ratio function of bivariate, possibly censored, survival times. The log cross-ratio function is modelled with penalized tensor-product B-splines, with smoothing parameters selected by the generalized Fellner-Schall method, or with bivariate polynomials, both estimated by maximizing a pseudo-likelihood. For univariately censored data, a nonparametric Bernstein estimator is also available. Likelihood computations are multi-threaded.
 }
+\details{
+A typical analysis has three steps:
+\enumerate{
+\item Create the data object with \code{\link[=biSurv]{biSurv()}}.
+\item Estimate the cross-ratio function with \link[=fit.biSurv]{fit()}, using
+\code{method = "polynomial"}, \code{"spline"} or \code{"bernstein"}. Each method has its
+own control function: \code{\link[=polynomial.control]{polynomial.control()}}, \code{\link[=spline.control]{spline.control()}} and
+\code{\link[=bernstein.control]{bernstein.control()}}.
+\item Inspect the fit with the methods in \link{CRF-methods}, such as \code{predict()},
+\code{summary()} and \code{fitted()}.
+}
+}
 \seealso{
 Useful links:
 \itemize{
@@ -16,4 +28,3 @@ Useful links:
 }
 
 }
-\keyword{internal}

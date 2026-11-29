@@ -1,12 +1,10 @@
 construct_spline <- function(
   t,
-  delta,
   dim,
   degree = 3,
   type = "ps",
   quantile = FALSE,
   scale = TRUE,
-  observed.region = FALSE,
   m2 = degree - 1,
   knot.margin = 0.001,
   knots = NULL
@@ -31,11 +29,7 @@ construct_spline <- function(
 
   if (quantile && !user_knots) {
     probs <- seq(0, 1, length.out = nk)[-c(1, nk)]
-    internal_knots <- if (observed.region) {
-      stats::quantile(t[delta == 1], probs = probs, names = FALSE)
-    } else {
-      stats::quantile(t, probs = probs, names = FALSE)
-    }
+    internal_knots <- stats::quantile(t, probs = probs, names = FALSE)
   }
   X <- splines2::bSpline(
     t,

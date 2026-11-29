@@ -1,5 +1,8 @@
 #' Create a bivariate survival object
 #'
+#' Combines two, possibly right-censored, event times per subject into the
+#' data object used by [fit()][fit.biSurv].
+#'
 #' @param time1,time2 Numeric (or `difftime`) vectors of observed times for
 #'   both margins. Observed times must be unique within each margin, because the
 #'   models assume that there are no ties.
@@ -13,10 +16,16 @@
 #'   with columns `time1`, `time2`, `event1` and `event2`. When censoring is
 #'   univariate (both margins are censored by the same censoring time), it also
 #'   contains the columns `timec` and `eventc`, and `@univariate` is `TRUE`.
+#'   Univariate censoring is required for `fit(method = "bernstein")`.
+#'   `as.data.frame()` converts the object to a data frame with these columns.
+#'
+#' @seealso [fit()][fit.biSurv] to estimate the cross-ratio function.
 #'
 #' @examples
 #' d <- data.frame(t1 = c(1.2, 0.4, 2.3), t2 = c(0.8, 1.9, 0.5), d1 = c(1, 0, 1))
-#' biSurv(t1, t2, event1 = d1, data = d)
+#' y <- biSurv(t1, t2, event1 = d1, data = d)
+#' y@univariate
+#' as.data.frame(y)
 #'
 #' @export
 biSurv <- S7::new_class(
@@ -134,6 +143,10 @@ as_event <- function(event, arg) {
 #' @param x An object.
 #'
 #' @returns `TRUE` if `x` is a [biSurv()] object, `FALSE` otherwise.
+#'
+#' @examples
+#' is.biSurv(biSurv(c(1, 2), c(2, 1)))
+#' is.biSurv(data.frame(t1 = 1, t2 = 2))
 #'
 #' @export
 is.biSurv <- function(x) {

@@ -7,7 +7,8 @@ estimate_spline <- function(
   nleqslv.control = list(),
   progress = TRUE,
   ncores = 1,
-  jackknife = FALSE
+  jackknife = FALSE,
+  call = match.call()
 ) {
   if (!is.logical(jackknife) || length(jackknife) != 1L || is.na(jackknife)) {
     cli::cli_abort("{.arg jackknife} must be TRUE or FALSE.")
@@ -33,26 +34,22 @@ estimate_spline <- function(
 
   obj1 <- construct_spline(
     t = datalist$X[, 1],
-    delta = datalist$delta[, 1],
     knots = spline.control$knots[[1]],
     dim = spline.control$dim,
     degree = spline.control$degree,
     type = spline.control$type,
     quantile = spline.control$quantile,
     scale = spline.control$scale,
-    observed.region = spline.control$observed.region,
     knot.margin = spline.control$knot.margin
   )
   obj2 <- construct_spline(
     t = datalist$X[, 2],
-    delta = datalist$delta[, 2],
     knots = spline.control$knots[[2]],
     dim = spline.control$dim,
     degree = spline.control$degree,
     type = spline.control$type,
     quantile = spline.control$quantile,
     scale = spline.control$scale,
-    observed.region = spline.control$observed.region,
     knot.margin = spline.control$knot.margin
   )
 
@@ -90,7 +87,6 @@ estimate_spline <- function(
     )
   }
 
-  converged <- FALSE
   stop_reason <- NULL
   for (iter in 1:efs.control$maxiter) {
     l0 <- fit$REML
@@ -200,7 +196,6 @@ estimate_spline <- function(
         max(abs(diff(score[(iter - 3):iter]))) < efs.control$REML.tol &&
         max.step < efs.control$lambda.tol
     ) {
-      converged <- TRUE
       break
     }
 
@@ -210,12 +205,15 @@ estimate_spline <- function(
     } else {
       if (abs(old.ll - fit$ll) < efs.control$ll.tol) {
         stop_reason <- "Log-likelihood not changing"
-        converged <- TRUE
         break
       }
       old.ll <- fit$ll
     }
   } # End of for loop
+
+  # The method has converged when a stopping criterion ended the loop before
+  # the maximum number of iterations was reached
+  converged <- iter < efs.control$maxiter
 
   if (progress) {
     cli::cli_progress_done(
@@ -266,7 +264,8 @@ estimate_spline <- function(
     loglik = fit$ll,
     reml = fit$REML,
     iterations = iter,
-    call = match.call()
+    converged = converged,
+    call = call
   )
 
   if (progress) {

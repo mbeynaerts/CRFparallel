@@ -17,5 +17,15 @@ nleqslv.control(method = "Broyden", global = "cline", ...)
 A named list of control parameters.
 }
 \description{
-Initialize control parameters for \code{nleqslv} solvers
+Control parameters for \code{\link[nleqslv:nleqslv]{nleqslv::nleqslv()}}, which solves the estimating
+equations of the polynomial and spline fits. Pass them to
+\link[=fit.biSurv]{fit()} as \code{nleqslv.control}, either as a call to
+\code{nleqslv.control()} or as a list of the arguments to change.
+}
+\examples{
+nleqslv.control(method = "Newton", maxit = 500)
+
+}
+\seealso{
+\link[=fit.biSurv]{fit()}, \code{\link[nleqslv:nleqslv]{nleqslv::nleqslv()}}
 }

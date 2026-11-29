@@ -1,0 +1,142 @@
+---
+output: github_document
+---
+
+<!-- README.md is generated from README.Rmd. Please edit that file -->
+
+```{r, include = FALSE}
+knitr::opts_chunk$set(
+  collapse = TRUE,
+  comment = "#>"
+)
+```
+
+# CRFparallel
+
+CRFparallel estimates the **cross-ratio function** (CRF) of bivariate,
+possibly right-censored, survival times. The CRF describes how the dependence
+between two event times changes over time:
+
+$$
+\theta(t_1, t_2) = \frac{\lambda_1(t_1 \mid T_2 = t_2)}{\lambda_1(t_1 \mid T_2 > t_2)},
+$$
+
+the ratio of the hazard of the first event given that the second event
+happened at $t_2$ to the hazard given that it happened later. A CRF of 1 means
+no local dependence, values above 1 mean positive dependence and values below 1
+mean negative dependence.
+
+Three estimators are available:
+
+| Method | `method =` | Model for $\log\theta(t_1, t_2)$ | Censoring |
+|----|----|----|----|
+| Polynomial | `"polynomial"` | Bivariate polynomial, pseudo-likelihood | Any right censoring |
+| Penalized spline | `"spline"` | Tensor-product B-splines with smoothing parameters selected by the generalized Fellner-Schall method | Any right censoring |
+| Bernstein | `"bernstein"` | Nonparametric, Bernstein smoothed copula | Univariate censoring only |
+
+The likelihood computations are written in C++ and can use multiple threads.
+
+## Installation
+
+Install the development version from GitHub with:
+
+```r
+# install.packages("pak")
+pak::pak("mbeynaerts/CRFparallel")
+```
+
+## Example
+
+We simulate data from a Clayton copula with parameter 2, for which the true
+cross-ratio function is constant and equal to 3. Both event times are censored
+by the same censoring time (univariate censoring), so all three estimators can
+be used.
+
+```{r simulate}
+library(CRFparallel)
+
+set.seed(2024)
+n <- 300
+u <- runif(n)
+w <- runif(n)
+v <- (u^-2 * (w^(-2 / 3) - 1) + 1)^(-1 / 2) # Clayton copula
+t1 <- -log(u)
+t2 <- -log(v)
+cens <- rexp(n, rate = 0.3)
+
+dat <- data.frame(
+  time1 = pmin(t1, cens),
+  time2 = pmin(t2, cens),
+  status1 = as.numeric(t1 <= cens),
+  status2 = as.numeric(t2 <= cens)
+)
+```
+
+### Create the data object
+
+`biSurv()` combines the two times and event indicators. It also checks
+whether censoring is univariate, which the Bernstein estimator needs.
+
+```{r bisurv}
+y <- biSurv(time1, time2, event1 = status1, event2 = status2, data = dat)
+y@univariate
+```
+
+The models assume that there are no tied times within a margin, so
+`biSurv()` gives an error when it finds ties.
+
+### Fit the models
+
+`fit()` estimates the cross-ratio function. Control parameters for each
+method are set with `polynomial.control()`, `spline.control()` and
+`bernstein.control()`, or passed as a list.
+
+```{r fit}
+poly <- fit(y, method = "polynomial", progress = FALSE)
+poly
+```
+
+```{r spline}
+spline <- fit(y, method = "spline", control = list(dim = 6), progress = FALSE)
+spline@converged
+spline@lambda
+```
+
+```{r bernstein}
+bern <- fit(y, method = "bernstein", progress = FALSE)
+```
+
+All fits record whether estimation converged (`@converged`), and a warning is
+given when it did not. `summary()` adds standard errors and Wald confidence
+intervals at the level of your choice:
+
+```{r summary}
+summary(poly, level = 0.9)
+```
+
+### Predict the cross-ratio function
+
+`predict()` returns the log CRF, or the CRF with `log = FALSE`, at new time
+pairs, with optional standard errors and pointwise confidence intervals. Here
+the true value is 3 everywhere.
+
+```{r predict}
+grid <- data.frame(t1 = c(0.25, 0.5, 1), t2 = c(0.25, 0.5, 1))
+
+predict(poly, new_data = grid, interval = "confidence", log = FALSE)
+predict(spline, new_data = grid, interval = "confidence", log = FALSE)
+predict(bern, new_data = grid, log = FALSE)
+```
+
+Other methods for fitted models are `fitted()`, `coef()` and `logLik()`. See
+`?"CRF-methods"` for details.
+
+## Computational notes
+
+- Set `ncores` in `fit()` to run the likelihood computations on multiple
+  threads.
+- Estimation works with all pairs of observations, so memory use and
+  computing time grow quadratically with the number of subjects.
+- For spline fits, `fit(..., jackknife = TRUE)` also computes a delete-one
+  score-based sandwich covariance, which `predict()` and `summary()` use with
+  `vcov = "jackknife"`.

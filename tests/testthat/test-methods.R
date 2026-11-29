@@ -26,6 +26,90 @@ test_that("print methods show the call and coefficients", {
   expect_output(print(p), "beta10")
 })
 
+test_that("spline fits record convergence of the Fellner-Schall method", {
+  i <- seq_len(30)
+  y <- biSurv(i / 15, ((i * 7) %% 31) / 15)
+  stopped <- suppressWarnings(fit(
+    y, method = "spline", control = list(dim = 5),
+    fs.control = list(maxiter = 2), progress = FALSE
+  ))
+  expect_false(stopped@converged)
+  expect_identical(stopped@iterations, 2L)
+
+  converged <- fit(
+    y, method = "spline", control = list(dim = 5), progress = FALSE
+  )
+  expect_true(converged@converged)
+  expect_lt(converged@iterations, 100L)
+  expect_output(print(converged), "Converged: yes \\([0-9]+ iterations\\)")
+  expect_output(print(stopped), "Converged: no \\(2 iterations\\)")
+  expect_true(summary(converged)$converged)
+})
+
+test_that("polynomial fits record convergence of the estimating equations", {
+  set.seed(31)
+  y <- biSurv(rexp(30), rexp(30))
+  p <- fit(y, method = "polynomial", progress = FALSE)
+  expect_true(p@converged)
+  expect_output(print(p), "Converged: yes")
+
+  stopped <- suppressWarnings(fit(
+    y, method = "polynomial", nleqslv.control = list(maxit = 1),
+    progress = FALSE
+  ))
+  expect_false(stopped@converged)
+  expect_output(print(summary(stopped)), "Converged: no")
+  expect_warning(
+    fit(y, method = "polynomial", nleqslv.control = list(maxit = 1), progress = FALSE),
+    "may not have been solved"
+  )
+})
+
+test_that("fits store the user's call", {
+  set.seed(31)
+  y <- biSurv(rexp(30), rexp(30))
+  p <- fit(y, method = "polynomial", progress = FALSE)
+  expect_identical(p@call[[1]], as.name("fit"))
+  expect_identical(p@call$method, "polynomial")
+  expect_output(print(p), "fit\\(object = y")
+})
+
+test_that("fit errors on unused arguments", {
+  y <- biSurv(c(1, 2, 3), c(2, 3, 1))
+  expect_error(fit(y, metod = "spline", progress = FALSE), "metod")
+})
+
+test_that("fit is the re-exported generics::fit and dispatches for biSurv", {
+  expect_identical(CRFparallel::fit, generics::fit)
+  set.seed(31)
+  y <- biSurv(rexp(30), rexp(30))
+  user_env <- new.env(parent = baseenv())
+  assign("y", y, envir = user_env)
+  p <- evalq(generics::fit(y, progress = FALSE), user_env)
+  expect_true(S7::S7_inherits(p, CRFparallel:::CRFpoly))
+})
+
+test_that("summary uses the requested confidence level", {
+  f <- spline_fit()
+  s <- summary(f, level = 0.9)
+  tab <- coef(s)
+  expect_equal(colnames(tab), c("Estimate", "Std. Error", "5 %", "95 %"))
+  z <- qnorm(0.95)
+  expect_equal(unname(tab[, "95 %"]), unname(coef(f) + z * sqrt(diag(f@vcov))))
+  expect_equal(unname(tab[, "5 %"]), unname(coef(f) - z * sqrt(diag(f@vcov))))
+  expect_error(summary(f, level = 1), "between 0 and 1")
+  expect_error(summary(f, level = c(0.9, 0.95)), "between 0 and 1")
+
+  set.seed(31)
+  p <- fit(biSurv(rexp(30), rexp(30)), method = "polynomial", progress = FALSE)
+  pt <- coef(summary(p, level = 0.99))
+  expect_equal(colnames(pt), c("Estimate", "Std. Error", "0.5 %", "99.5 %"))
+  expect_equal(
+    unname(pt[, "99.5 %"]),
+    unname(coef(p) + qnorm(0.995) * sqrt(diag(p@vcov)))
+  )
+})
+
 test_that("summary objects print and return a coefficient table", {
   f <- spline_fit()
   s <- summary(f, vcov = "jackknife")

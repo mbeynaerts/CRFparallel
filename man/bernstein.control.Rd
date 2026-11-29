@@ -13,5 +13,15 @@ bernstein.control(m = 10L)
 A named list of control parameters for the Bernstein method.
 }
 \description{
-Initializing Bernstein polynomial parameters
+Control parameters for the nonparametric Bernstein estimator, which is only
+available for univariately censored data. Pass them to
+\link[=fit.biSurv]{fit()} as \code{control}, either as a call to \code{bernstein.control()}
+or as a list of the arguments to change.
+}
+\examples{
+bernstein.control(m = 15)
+
+}
+\seealso{
+\link[=fit.biSurv]{fit()}
 }

@@ -3,7 +3,8 @@ estimate_poly <- function(
   nleqslv.control,
   poly.control,
   progress = TRUE,
-  ncores = 1
+  ncores = 1,
+  call = match.call()
 ) {
   RcppParallel::setThreadOptions(numThreads = ncores)
   on.exit(RcppParallel::setThreadOptions(numThreads = 1), add = TRUE)
@@ -54,7 +55,9 @@ estimate_poly <- function(
     X1 = X1,
     X2 = X2
   )
-  if (beta$termcd > 2) {
+  # nleqslv termination codes 1 and 2 indicate convergence
+  converged <- beta$termcd %in% c(1L, 2L)
+  if (!converged) {
     cli::cli_warn(c(
       "The polynomial estimating equations may not have been solved.",
       "i" = "{.fun nleqslv::nleqslv}: {beta$message}"
@@ -84,7 +87,8 @@ estimate_poly <- function(
     vcov = solve(V),
     coefficients = beta$x,
     loglik = loglik,
-    call = match.call()
+    converged = converged,
+    call = call
   )
 
   if (progress) {

@@ -62,3 +62,14 @@ check_knots <- function(knots, type, dim, degree) {
   }
   invisible(knots)
 }
+
+# Check that `level` is a single confidence level strictly between 0 and 1
+check_level <- function(level) {
+  if (
+    !is.numeric(level) || length(level) != 1 || is.na(level) ||
+      level <= 0 || level >= 1
+  ) {
+    cli::cli_abort("{.arg level} must be a single number between 0 and 1.")
+  }
+  invisible(level)
+}

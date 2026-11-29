@@ -87,6 +87,7 @@ test_that("polynomial prediction uses column-major coefficient ordering", {
     vcov = diag(3),
     coefficients = coefficients,
     loglik = 0,
+    converged = TRUE,
     call = quote(CRFparallel:::CRFpoly())
   )
   expected <- rowSums((X1 %*% matrix(full, 3, 3)) * X2)
@@ -150,7 +151,7 @@ test_that("spline fits retain both covariances and final Hessians", {
   i <- seq_len(30)
   y <- CRFparallel::biSurv(i / 15, ((i * 7) %% 31) / 15)
   args <- list(
-    biSurv = y, method = "spline", control = list(dim = 5),
+    object = y, method = "spline", control = list(dim = 5),
     fs.control = list(maxiter = 4), progress = FALSE
   )
   # Only 4 iterations: the non-convergence warning is expected here

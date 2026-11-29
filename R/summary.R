@@ -2,51 +2,61 @@ summary <- S7::new_external_generic("base", "summary", "object")
 
 S7::method(summary, CRFspline) <- function(
   object,
+  level = 0.95,
   vcov = c("independence", "jackknife"),
   ...
 ) {
   vcov <- match.arg(vcov)
-  out <- summary_table(stats::coef(object), spline_vcov(object, vcov))
+  out <- summary_table(stats::coef(object), spline_vcov(object, vcov), level)
   out$call <- object@call
   out$method <- "spline"
   out$vcov <- vcov
   out$degree <- attr(object@splines2@splines2.x, "degree")
   out$lambda <- object@lambda
+  out$converged <- object@converged
+  out$iterations <- object@iterations
   class(out) <- c("summary.CRFspline", "summary.CRF")
   out
 }
 
-S7::method(summary, CRFpoly) <- function(object, ...) {
-  out <- summary_table(stats::coef(object), object@vcov)
+S7::method(summary, CRFpoly) <- function(object, level = 0.95, ...) {
+  out <- summary_table(stats::coef(object), object@vcov, level)
   out$call <- object@call
   out$method <- "polynomial"
   out$degree <- object@degree
   out$restrict_degree <- object@restrict_degree
+  out$converged <- object@converged
   class(out) <- c("summary.CRFpoly", "summary.CRF")
   out
 }
 
-# Coefficients, standard errors and 95% Wald confidence limits
-summary_table <- function(coefficients, vcov) {
+# Coefficients, standard errors and Wald confidence limits at confidence
+# level `level`
+summary_table <- function(coefficients, vcov, level = 0.95) {
+  check_level(level)
   se <- sqrt(diag(vcov))
-  z <- stats::qnorm(0.975)
+  z <- stats::qnorm(1 - (1 - level) / 2)
   list(
     coefficients = coefficients,
     se = stats::setNames(se, names(coefficients)),
-    p025 = coefficients - z * se,
-    p975 = coefficients + z * se
+    lower = coefficients - z * se,
+    upper = coefficients + z * se,
+    level = level
   )
 }
 
 #' @method coef summary.CRF
 #' @export
 coef.summary.CRF <- function(object, ...) {
-  cbind(
-    Estimate = object$coefficients,
-    `Std. Error` = object$se,
-    `2.5 %` = object$p025,
-    `97.5 %` = object$p975
+  # Label the confidence limits as stats::confint() does, e.g. "2.5 %"
+  probs <- (1 + c(-1, 1) * object$level) / 2
+  limits <- paste(
+    format(100 * probs, trim = TRUE, scientific = FALSE, digits = 3),
+    "%"
   )
+  out <- cbind(object$coefficients, object$se, object$lower, object$upper)
+  colnames(out) <- c("Estimate", "Std. Error", limits)
+  out
 }
 
 #' @method print summary.CRF
@@ -76,6 +86,7 @@ print.summary.CRF <- function(
       sep = ""
     )
   }
+  print_convergence(x$converged, x$iterations)
 
   cat("\nCoefficients:\n")
   print(coef.summary.CRF(x), digits = digits)

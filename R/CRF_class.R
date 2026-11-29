@@ -80,6 +80,7 @@ CRFspline <- S7::new_class(
     loglik = class_double,
     reml = class_double,
     iterations = class_integer,
+    converged = class_logical,
     call = class_call
   ),
   constructor = function(
@@ -92,6 +93,7 @@ CRFspline <- S7::new_class(
     loglik,
     reml,
     iterations,
+    converged,
     call,
     hessian = matrix(numeric(), 0, 0),
     penalized.hessian = matrix(numeric(), 0, 0),
@@ -109,7 +111,8 @@ CRFspline <- S7::new_class(
       lambda = lambda,
       loglik = loglik,
       reml = reml,
-      iterations = iterations,
+      iterations = as.integer(iterations),
+      converged = converged,
       call = call
     )
   }
@@ -129,6 +132,7 @@ CRFpoly <- S7::new_class(
       as.vector(X %*% self@coefficients@coefficients)
     }),
     loglik = class_double,
+    converged = class_logical,
     call = class_call
   ),
   constructor = function(
@@ -138,6 +142,7 @@ CRFpoly <- S7::new_class(
     vcov,
     coefficients,
     loglik,
+    converged,
     call
   ) {
     new_object(
@@ -148,6 +153,7 @@ CRFpoly <- S7::new_class(
       vcov = vcov,
       coefficients = class_coefficients(coefficients),
       loglik = loglik,
+      converged = converged,
       call = call
     )
   }
