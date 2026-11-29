@@ -1,3 +1,4 @@
+# Hessian of the (penalized) negative log-likelihood of the spline model
 hessian_spline <- function(
   coef.vector,
   X1,
@@ -7,31 +8,6 @@ hessian_spline <- function(
   ncores = 1,
   batch_size = 1000
 ) {
-  # df <- ncol(X1)
-
-  # Tensor product spline
-  # logtheta <- tensor_product(X1, X2, coef.vector = coef.vector)
-  #
-  # # print(logtheta[1:10, 1:10])
-  #
-  # logtheta2 <- c(logtheta)[datalist$idxN2+1]
-  # logtheta1 <- c(t(logtheta))[datalist$idxN1+1]
-  #
-  # rm(logtheta)
-
-  # hessianold <- hessianC(riskset1 = datalist$riskset1,
-  #                     riskset2 = datalist$riskset2,
-  #                     logtheta1 = logtheta1,
-  #                     logtheta2 = logtheta2,
-  #                     deriv = deriv,
-  #                     df = df,
-  #                     delta1 = datalist$delta1,
-  #                     delta2 = datalist$delta2,
-  #                     I1 = datalist$I1,
-  #                     I2 = datalist$I2,
-  #                     I3 = datalist$I3,
-  #                     I4 = datalist$I4)
-
   if (ncores > 1) {
     hessian <- hessian_fast_batched_parallel(
       datalist = datalist,
@@ -54,10 +30,10 @@ hessian_spline <- function(
     hessian <- hessian + Sl
   }
 
-  return(hessian)
+  hessian
 }
 
-
+# Hessian of the negative log-likelihood of the polynomial model
 hessian_poly <- function(beta, X1, X2, datalist, idx) {
   hessian_poly_batched_parallel(beta, datalist, idx, X1, X2)
 }

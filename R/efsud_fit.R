@@ -7,11 +7,6 @@ efsud_fit <- function(
   control = nleqslv.control(),
   ncores = 1
 ) {
-  # if (is.null(deriv.comp)) deriv <- deriv_comp(X1 = X1, X2 = X2, datalist = datalist, weights = weights)
-  # else deriv <- deriv.comp
-
-  # beta <- multiroot(gradient_spline, start = start, jacfunc = hessian_spline, jactype = "fullusr", rtol = 1e-10, X1 = X1, X2 = X2, Sl = Sl, datalist = datalist, deriv = deriv)$root
-
   estim <- nleqslv::nleqslv(
     x = start,
     fn = gradient_spline,
@@ -26,8 +21,7 @@ efsud_fit <- function(
     ncores = ncores
   )
   beta <- estim$x
-  if (any(is.na(beta))) {
-    estim
+  if (anyNA(beta)) {
     cli::cli_abort("One of the spline coefficients is NA")
   }
 
@@ -49,11 +43,11 @@ efsud_fit <- function(
     datalist = datalist
   )
 
-  return(list(
+  list(
     beta = beta,
     hessian = H,
     REML = fit$REML,
     ll = fit$ll,
     info = estim
-  ))
+  )
 }

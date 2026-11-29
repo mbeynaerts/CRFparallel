@@ -7,9 +7,9 @@
 polynomial.control(degree = 3L, restrict_degree = 3L)
 }
 \arguments{
-\item{degree}{description}
+\item{degree}{An integer specifying the degree of the polynomial in each margin. Default is 3.}
 
-\item{restrict_degree}{description}
+\item{restrict_degree}{An integer specifying the maximal total degree of the terms \eqn{t_1^a t_2^b} (\eqn{a + b \le} \code{restrict_degree}) included in the model. Cannot exceed \code{degree}. Default is 3.}
 }
 \value{
 A named list of control parameters for polynomial maximum likelihood estimation.

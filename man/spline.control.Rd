@@ -8,7 +8,7 @@ spline.control(
   type = c("ps", "bs", "gps"),
   degree = 3L,
   dim = 10L,
-  start = c(),
+  start = NULL,
   lambda.init = c(1, 1),
   scale = TRUE,
   quantile = FALSE,
@@ -22,9 +22,9 @@ spline.control(
 
 \item{degree}{An integer specifying the degree of the spline basis. Default is 3.}
 
-\item{dim}{An integer specifying the number of basis functions to use in each dimension. Default is 10.}
+\item{dim}{An integer specifying the number of basis functions to use in each dimension. Must be larger than \code{degree}. Default is 10.}
 
-\item{start}{An optional numeric vector specifying the starting values of the spline coefficients. Default is a vector of 1s with length equal to \code{dim^2}.}
+\item{start}{An optional numeric vector of length \code{dim^2} specifying the starting values of the spline coefficients. Default is a vector of 1s.}
 
 \item{lambda.init}{Numeric vector with the two initial smoothing parameters. Default is \code{c(1, 1)}.}
 
@@ -32,11 +32,11 @@ spline.control(
 
 \item{quantile}{Logical indicating whether to use quantile-based knot placement. Default is \code{FALSE}. Note that quantile-based knots are not supported for spline of type \code{"ps"}.}
 
-\item{observed.region}{Logical indicating whether knot placement should be based on the observed data only (\code{TRUE}) or on the entire data including censored observations (\code{FALSE}). Currently \code{TRUE}is not supported and defaults to \code{FALSE}.}
+\item{observed.region}{Logical indicating whether knot placement should be based on the observed data only (\code{TRUE}) or on the entire data including censored observations (\code{FALSE}). Currently \code{TRUE} is not supported and defaults to \code{FALSE}.}
 
-\item{knots}{An optional list of knot locations for each dimension. If \code{NULL}, knots will be placed automatically based on the specified number of basis functions and selected penalty. Default is \code{NULL}.}
+\item{knots}{An optional list of two numeric vectors, one per margin, each containing all \code{dim - degree + 1} knots of the B-spline basis in ascending order: the lower boundary knot, the interior knots and the upper boundary knot. All observed times must lie within the boundary knots, and knots must be equidistant for type \code{"ps"}. If \code{NULL}, knots are placed automatically based on \code{dim}, \code{degree}, \code{quantile} and \code{knot.margin}. Default is \code{NULL}.}
 
-\item{knot.margin}{Relative margin added to the observed time range for boundary knots. Default is \code{0.001}.}
+\item{knot.margin}{Relative margin added to the observed time range for boundary knots. Ignored when \code{knots} is supplied. Default is \code{0.001}.}
 }
 \value{
 A named list of control parameters for spline-based estimation.

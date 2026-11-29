@@ -4,15 +4,15 @@
 \name{CRFparallel-package}
 \alias{CRFparallel}
 \alias{CRFparallel-package}
-\title{CRFparallel: What the Package Does (Title Case)}
+\title{CRFparallel: Estimation of the Cross-Ratio Function for Bivariate Survival Data}
 \description{
-More about what it does (maybe more than one line) Use four spaces when indenting paragraphs within the Description.
+Estimates the cross-ratio function of bivariate, possibly censored, survival times. The log cross-ratio function is modelled with penalized tensor-product B-splines, with smoothing parameters selected by the generalized Fellner-Schall method, or with bivariate polynomials, both estimated by maximizing a pseudo-likelihood. For univariately censored data, a nonparametric Bernstein estimator is also available. Likelihood computations are multi-threaded.
 }
 \seealso{
 Useful links:
 \itemize{
   \item \url{https://github.com/mbeynaerts/CRFparallel}
-  \item Report bugs at \url{https://github.com/mbeynaerts/CRFpackage/issues}
+  \item Report bugs at \url{https://github.com/mbeynaerts/CRFparallel/issues}
 }
 
 }

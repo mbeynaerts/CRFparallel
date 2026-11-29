@@ -6,43 +6,36 @@ construct_spline <- function(
   type = "ps",
   quantile = FALSE,
   scale = TRUE,
-  repara = FALSE,
   observed.region = FALSE,
   m2 = degree - 1,
-  knot.margin = 0.001
+  knot.margin = 0.001,
+  knots = NULL
 ) {
   # Create knot sequence for spline ----
-  nk <- dim - degree + 1 # Number of "interior" knots (internal + boundary) for B(!!!!!!)-splines
-  # nk <- dim # Number of "interior" knots (internal + boundary) for natural splines
+  nk <- dim - degree + 1 # Number of knots, including both boundary knots
+  user_knots <- !is.null(knots)
 
-  # Make sure knot placement is within observed region
-  xl <- min(t)
-  xu <- max(t)
-  xr <- xu - xl
-  xl <- xl - xr * knot.margin # Left boundary knot
-  xu <- xu + xr * knot.margin # Right boundary knot
-  dx <- (xu - xl) / (nk - 1)
-  knots <- seq(from = xl, to = xu, length.out = nk) # All knots
-  internal_knots <- knots[2:(nk - 1)]
-  boundary.knots <- c(xl, xu) # Boundary knots
-  # knots <- seq(xl - dx * degree, xu + dx * degree, length = nk + 2 * degree) # Vector of knots
-  # boundary.knots <- knots[c(1, length(knots))]
-  # internal_knots <- knots[(degree + 2):(length(knots) - (degree + 1))]
+  if (!user_knots) {
+    # Equidistant knots slightly beyond the observed range
+    xl <- min(t)
+    xu <- max(t)
+    xr <- xu - xl
+    xl <- xl - xr * knot.margin # Left boundary knot
+    xu <- xu + xr * knot.margin # Right boundary knot
+    knots <- seq(from = xl, to = xu, length.out = nk)
+  } else if (min(t) < knots[1] || max(t) > knots[nk]) {
+    cli::cli_abort("All observed times must lie within the boundary knots.")
+  }
+  internal_knots <- knots[-c(1, nk)]
+  boundary.knots <- knots[c(1, nk)]
 
-  if (quantile) {
-    # TODO Confirm this implementation is correct. Should be fine.
-    if (observed.region) {
-      internal_knots <- quantile(
-        t[delta == 1],
-        probs = seq(0, 1, length.out = nk)
-      )[-c(1, nk)]
+  if (quantile && !user_knots) {
+    probs <- seq(0, 1, length.out = nk)[-c(1, nk)]
+    internal_knots <- if (observed.region) {
+      stats::quantile(t[delta == 1], probs = probs, names = FALSE)
     } else {
-      internal_knots <- quantile(
-        t,
-        probs = seq(0, 1, length.out = nk)
-      )[-c(1, nk)]
+      stats::quantile(t, probs = probs, names = FALSE)
     }
-    knots[(degree + 2):(length(knots) - (degree + 1))] <- internal_knots
   }
   X <- splines2::bSpline(
     t,
@@ -64,7 +57,6 @@ construct_spline <- function(
     h1 <- rep(h / pord, each = pord)
     k1 <- cumsum(c(k0[1], h1))
 
-    # D <- splines::splineDesign(knots, k1, derivs = m2)
     D <- splines2::bSpline(
       k1,
       degree = degree,
@@ -86,7 +78,6 @@ construct_spline <- function(
     W1 <- t(P) %*% H %*% P
     h <- h / 2 ## map integration interval to [-1,1] for maximum stability
     ## Create the non-zero diagonals of the W matrix...
-    # D1 <- compute_D1_cpp(D, W1, h, pord)
     D1 <- compute_D1_R(D, W1, h, pord)
     S <- crossprod(D1)
   } else if (type == "ps") {
@@ -95,16 +86,13 @@ construct_spline <- function(
     S <- crossprod(D1)
   } else if (type == "gps") {
     M1 <- M2 <- c()
-    M <- diff(diag(dim))
     knots_padded <- sort(c(internal_knots, rep(boundary.knots, degree + 1))) # Padded boundary knots from splineDesign logic
 
     # W1
-    # M1 <- diff(knots[2:(length(knots) - 1)], lag = 3) #Alternative way to compute M1 and M2
     for (i in 1:(dim - 1)) {
       M1[i] <- knots_padded[degree + 1 + i] - knots_padded[i + 1]
     }
     # W2
-    # M2 <- diff(knots[3:(length(knots) - 2)], lag = 2)
     for (i in 1:(dim - 2)) {
       M2[i] <- knots_padded[degree + 1 + i] - knots_padded[i + 2]
     }
@@ -118,8 +106,6 @@ construct_spline <- function(
 
   # Scaling the penalty matrix S ----
   if (scale) {
-    # maXX <- norm(X, type = "I")^2
-    # maS <- norm(S) / maXX
     maXX <- norm(crossprod(X), type = 'F')
     maS <- norm(S, type = "F") / maXX
     S <- S / maS
@@ -128,37 +114,12 @@ construct_spline <- function(
     maS <- NULL
   }
 
-  # Reparametrization NOT SUPPORTED
-  if (repara) {
-    # G <- t(splines::splineDesign(knots, seq(min(t),max(t),length=dim), degree+1))
-    # Gm <- solve(G)
-    # X <- X %*% Gm
-    # S <-  t(Gm) %*% S %*% Gm
-    sv <- svd(splines::splineDesign(
-      knots,
-      seq(min(t), max(t), length.out = dim),
-      degree + 1
-    ))
-    if (sv$d[dim] / sv$d[1] < .Machine$double.eps^.66) {
-      warning("Reparametrization unstable. Original model matrix returned")
-      XP <- NULL
-    } else {
-      XP <- sv$v %*% (t(sv$u) / sv$d)
-      X <- X %*% XP
-      S <- t(XP) %*% S %*% XP
-      # S <- S/eigen(S,symmetric=TRUE,only.values=TRUE)$values[1]
-    }
-  } else {
-    XP <- NULL
-  }
-
-  return(list(
+  list(
     X = X, # Note that this is a splines2 object
     S = S,
     D = D1,
-    S.scale = maS,
-    XP = XP
-  ))
+    S.scale = maS
+  )
 }
 
 compute_D1_R <- function(D, W1, h, pord) {

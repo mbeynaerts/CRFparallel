@@ -1,16 +1,3 @@
-tensor_product <- function(X1, X2, coef.vector) {
-  coef.matrix <- matrix(
-    coef.vector,
-    nrow = ncol(X1),
-    ncol = ncol(X2),
-    byrow = FALSE
-  )
-
-  spline <- X1 %*% coef.matrix %*% t(X2)
-
-  return(spline)
-}
-
 # Calculate the generalized inverse of a symmetric matrix
 sym_ginv <- function(x, tol = sqrt(.Machine$double.eps)) {
   x <- (x + t(x)) / 2
@@ -47,33 +34,31 @@ keep_indices <- function(poly_degree = 3, restrict_degree = 3) {
   return(as.integer(keep_indices))
 }
 
-# Check validity of knots supplied in spline.control()
+# Check validity of knots supplied in spline.control(). Each element of
+# `knots` contains all dim - degree + 1 knots (boundary knots included).
 check_knots <- function(knots, type, dim, degree) {
-  # Check whether exactly two list elements are provided
-  if (length(knots) != 2) {
+  if (!is.list(knots) || length(knots) != 2) {
     cli::cli_abort(
-      "The provided list of knots must only contain two elements corresponding to the knot vectors for each dimension."
+      "{.arg knots} must be a list of two numeric vectors, one for each margin."
     )
   }
-  knots1 <- knots[[1]]
-  knots2 <- knots[[2]]
-  # Check whether the amount of supplied knots is in agreement with dim and degree
-  nk <- dim + degree - 1
-  if (all(sapply(knots, function(x) length(x) == nk))) {
-    # Check whether knots are ordered
-    if (!is.unsorted(knots1) | !is.unsorted(knots2)) {
-      cli::cli_alert("Knots should be ordered in ascending sequence.")
+  nk <- dim - degree + 1
+  for (k in knots) {
+    if (!is.numeric(k) || anyNA(k)) {
+      cli::cli_abort("Knots must be numeric vectors without missing values.")
     }
-    if (type == "ps") {
-      # Check whether knots for P-splines are equidistant
-      if (!all.equal(diff(knots1)) || !all.equal(diff(knots2))) {
-        cli::cli_abort(
-          "Knots should be evenly spaced when specifying type 'ps'."
-        )
-      }
+    if (length(k) != nk) {
+      cli::cli_abort(c(
+        "Each knot vector must contain {.code dim - degree + 1} = {nk} knots.",
+        "i" = "Knot vectors include both boundary knots."
+      ))
     }
-  } else {
-    cli::cli_abort("At least one knot vector does not have the correct length.")
+    if (is.unsorted(k, strictly = TRUE)) {
+      cli::cli_abort("Knots must be strictly increasing.")
+    }
+    if (type == "ps" && !isTRUE(all.equal(diff(k), rep(mean(diff(k)), nk - 1)))) {
+      cli::cli_abort("Knots must be evenly spaced for type {.val ps}.")
+    }
   }
-  return(invisible(knots))
+  invisible(knots)
 }

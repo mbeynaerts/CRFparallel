@@ -2,7 +2,7 @@
 % Please edit documentation in R/control.R
 \name{bernstein.control}
 \alias{bernstein.control}
-\title{Title}
+\title{Initializing Bernstein polynomial parameters}
 \usage{
 bernstein.control(m = 10L)
 }
@@ -13,5 +13,5 @@ bernstein.control(m = 10L)
 A named list of control parameters for the Bernstein method.
 }
 \description{
-Title
+Initializing Bernstein polynomial parameters
 }

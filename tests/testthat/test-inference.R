@@ -1,24 +1,3 @@
-# Literal likelihood reference: direct risk counts and column-major coefficients.
-reference_loglik <- function(y, X1, X2, beta) {
-  eta <- X1 %*% matrix(beta, ncol(X1), ncol(X2), byrow = FALSE) %*% t(X2)
-  value <- 0
-  for (i in seq_len(nrow(y))) {
-    for (j in seq_len(nrow(y))) {
-      N <- sum(y[, 1] >= y[i, 1] & y[, 2] >= y[j, 2])
-      if (N == 0) next
-      a <- as.integer(y[j, 1] >= y[i, 1])
-      b <- as.integer(y[i, 2] >= y[j, 2])
-      value <- value - y[i, 3] * y[j, 4] * (
-        a * ((y[i, 1] == y[j, 1]) * eta[i, j] -
-          log(N + b * (exp(eta[i, j]) - 1))) +
-          b * ((y[i, 2] == y[j, 2]) * eta[i, j] -
-            log(N + a * (exp(eta[i, j]) - 1)))
-      )
-    }
-  }
-  unname(value)
-}
-
 test_that("likelihood derivatives agree with prediction coefficient ordering", {
   on.exit(RcppParallel::setThreadOptions(numThreads = 1), add = TRUE)
   y <- cbind(
@@ -47,17 +26,10 @@ test_that("likelihood derivatives agree with prediction coefficient ordering", {
     reference_loglik(y, X1, X2, beta)
   )
   expect_equal(as.vector(gradient(beta)), expected.gradient, tolerance = 1e-7)
-  for (kernel in c(
-    "hessian_fast", "hessian_fast_efficient",
-    "hessian_fast_batched", "hessian_fast_batched_parallel"
-  )) {
+  for (kernel in c("hessian_fast_batched", "hessian_fast_batched_parallel")) {
     H <- get(kernel, asNamespace("CRFparallel"))(beta, dat, X1, X2)
     expect_equal(H, expected.hessian, tolerance = 1e-7, info = kernel)
   }
-  expect_equal(
-    CRFparallel:::tensor_product(X1, X2, beta),
-    X1 %*% matrix(beta, 2, 2, byrow = FALSE) %*% t(X2)
-  )
 })
 
 test_that("tensor penalties act on the intended axes of column-major coefficients", {
@@ -108,14 +80,14 @@ test_that("polynomial prediction uses column-major coefficient ordering", {
   coefficients <- c(0.5, 2, 3)
   full <- numeric(9)
   full[idx] <- coefficients
-  fit <- CRFparallel::CRFpoly(
+  fit <- CRFparallel:::CRFpoly(
     method.args = list(degree = 2L, restrict_degree = 1L),
     model.matrix = CRFparallel:::row_kron(X2, X1),
     idx = idx,
     vcov = diag(3),
     coefficients = coefficients,
     loglik = 0,
-    call = quote(CRFparallel::CRFpoly())
+    call = quote(CRFparallel:::CRFpoly())
   )
   expected <- rowSums((X1 %*% matrix(full, 3, 3)) * X2)
 
@@ -124,11 +96,7 @@ test_that("polynomial prediction uses column-major coefficient ordering", {
     predict(fit, new_data = data.frame(time1, time2))$.pred,
     expected
   )
-
-  legacy <- fit
-  legacy@model.matrix@model.matrix <- CRFparallel:::row_kron(X1, X2)
-  expect_equal(predict(legacy)$.pred, expected)
-  expect_equal(as.vector(legacy@fitted.values), expected)
+  expect_equal(fit@fitted.values, expected)
 })
 
 test_that("jackknife matches direct deleted likelihood derivatives including row swaps", {
@@ -185,9 +153,11 @@ test_that("spline fits retain both covariances and final Hessians", {
     biSurv = y, method = "spline", control = list(dim = 5),
     fs.control = list(maxiter = 4), progress = FALSE
   )
+  # Only 4 iterations: the non-convergence warning is expected here
+  fit <- function(...) suppressWarnings(CRFparallel::fit(...))
 
-  enabled <- do.call(CRFparallel::fit, c(args, list(jackknife = TRUE)))
-  disabled <- do.call(CRFparallel::fit, c(args, list(jackknife = FALSE)))
+  enabled <- do.call(fit, c(args, list(jackknife = TRUE)))
+  disabled <- do.call(fit, c(args, list(jackknife = FALSE)))
 
   expect_equal(enabled@coefficients@coefficients, disabled@coefficients@coefficients)
   expect_equal(enabled@vcov, disabled@vcov)
@@ -200,15 +170,25 @@ test_that("spline fits retain both covariances and final Hessians", {
     enabled@splines2@splines2.x
   )
   expect_equal(
-    predict(enabled, se.fit = TRUE)$.std_error,
+    predict(enabled, se.fit = TRUE, vcov = "jackknife")$.std_error,
     sqrt(rowSums((X %*% enabled@jackknife$vcov) * X))
+  )
+  expect_equal(
+    predict(enabled, se.fit = TRUE)$.std_error,
+    sqrt(rowSums((X %*% enabled@vcov) * X))
   )
   expect_equal(
     predict(disabled, se.fit = TRUE)$.std_error,
     sqrt(rowSums((X %*% disabled@vcov) * X))
   )
-  expect_equal(summary(enabled)$se, sqrt(diag(enabled@jackknife$vcov)))
-  expect_equal(summary(disabled)$se, sqrt(diag(disabled@vcov)))
+  expect_error(predict(disabled, se.fit = TRUE, vcov = "jackknife"), "jackknife")
+  expect_equal(
+    unname(summary(enabled, vcov = "jackknife")$se),
+    sqrt(diag(enabled@jackknife$vcov))
+  )
+  expect_equal(unname(summary(enabled)$se), sqrt(diag(enabled@vcov)))
+  expect_equal(unname(summary(disabled)$se), sqrt(diag(disabled@vcov)))
+  expect_error(summary(disabled, vcov = "jackknife"), "jackknife")
   saved <- tempfile(fileext = ".rds")
   on.exit(unlink(saved), add = TRUE)
   saveRDS(enabled, saved)

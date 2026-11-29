@@ -6,76 +6,35 @@ S7::method(predict, CRFpoly) <- function(
   se.fit = FALSE,
   interval = c("none", "confidence"),
   level = 0.95,
-  log = TRUE
+  log = TRUE,
+  ...
 ) {
   interval <- match.arg(interval)
-  d <- object@degree
+  idx <- object@model.matrix@idx
 
-  if (missing(new_data) || is.null(new_data)) {
-    X <- object@model.matrix@model.matrix
-    if (!identical(attr(X, "coefficient.order"), "column-major")) {
-      # Older fits stored a row-major design with column-major coefficients.
-      columns <- as.vector(t(matrix(seq_len((d + 1)^2), d + 1)))
-      X <- X[, columns, drop = FALSE]
-    }
-    X <- X[, object@model.matrix@idx, drop = FALSE]
-    pred <- X %*% object@coefficients@coefficients
-    out <- data.frame(.pred = as.vector(pred))
+  if (is.null(new_data)) {
+    X <- object@model.matrix@model.matrix[, idx, drop = FALSE]
+    out <- data.frame(.pred = numeric(nrow(X)))
   } else {
-    if (!is.data.frame(new_data)) {
-      new_data <- as.data.frame(new_data)
-      # cli::cli_abort("New data must be a data frame.")
-    }
-    if (ncol(new_data) != 2) {
-      cli::cli_abort(
-        "New data must have exactly two columns corresponding to two event times."
-      )
-    }
-    if (!all(sapply(new_data, is.numeric))) {
-      stop("All columns in new data must be numeric.")
-    }
-    X1 <- model.matrix(
-      ~ poly(new_data[[1]], degree = d, raw = TRUE, simple = TRUE)
-    )
-    X2 <- model.matrix(
-      ~ poly(new_data[[2]], degree = d, raw = TRUE, simple = TRUE)
-    )
-    X <- row_kron(X2, X1)[, object@model.matrix@idx]
-    pred <- X %*% object@coefficients@coefficients
+    new_data <- check_new_data(new_data)
+    d <- object@degree
+    X <- row_kron(
+      poly_basis(new_data[[2]], d),
+      poly_basis(new_data[[1]], d)
+    )[, idx, drop = FALSE]
     out <- data.frame(t1 = new_data[[1]], t2 = new_data[[2]])
   }
 
-  if (!log) {
-    out$.pred <- as.vector(exp(pred))
-  } else {
-    out$.pred <- as.vector(pred)
-  }
-
-  if (se.fit || interval != "none") {
-    se.logtheta <- sqrt(rowSums((X %*% object@vcov) * X))
-  }
-
-  if (se.fit) {
-    out$.std_error <- as.vector(se.logtheta)
-    if (!log) {
-      out$.std_error <- as.vector(exp(pred) * se.logtheta)
-    }
-  }
-
-  if (interval == "confidence") {
-    z <- qnorm(1 - (1 - level) / 2)
-    lower <- pred - z * se.logtheta
-    upper <- pred + z * se.logtheta
-    if (!log) {
-      out$.pred_lower <- as.vector(exp(lower))
-      out$.pred_upper <- as.vector(exp(upper))
-    } else {
-      out$.pred_lower <- as.vector(lower)
-      out$.pred_upper <- as.vector(upper)
-    }
-  }
-
-  return(out)
+  predict_output(
+    out,
+    X = X,
+    coefficients = object@coefficients@coefficients,
+    vcov = object@vcov,
+    se.fit = se.fit,
+    interval = interval,
+    level = level,
+    log = log
+  )
 }
 
 S7::method(predict, CRFspline) <- function(
@@ -84,29 +43,20 @@ S7::method(predict, CRFspline) <- function(
   se.fit = FALSE,
   interval = c("none", "confidence"),
   level = 0.95,
-  log = TRUE
+  log = TRUE,
+  vcov = c("independence", "jackknife"),
+  ...
 ) {
   interval <- match.arg(interval)
-  if (missing(new_data) || is.null(new_data)) {
-    X <- row_kron(object@splines2@splines2.y, object@splines2@splines2.x)
-    pred <- X %*% object@coefficients@coefficients
-    out <- data.frame(.pred = as.vector(pred))
-  } else {
-    if (!is.data.frame(new_data)) {
-      new_data <- as.data.frame(new_data)
-      # stop("New data must be a data frame.")
-    }
-    if (ncol(new_data) != 2) {
-      cli::cli_abort(
-        "New data must have exactly two columns corresponding to two event times."
-      )
-    }
-    if (!all(sapply(new_data, is.numeric))) {
-      stop("All columns in new data must be numeric.")
-    }
+  vcov <- match.arg(vcov)
+  splines2_x <- object@splines2@splines2.x
+  splines2_y <- object@splines2@splines2.y
 
-    splines2_x <- object@splines2@splines2.x
-    splines2_y <- object@splines2@splines2.y
+  if (is.null(new_data)) {
+    X <- row_kron(splines2_y, splines2_x)
+    out <- data.frame(.pred = numeric(nrow(X)))
+  } else {
+    new_data <- check_new_data(new_data)
     X1 <- splines2::bSpline(
       new_data[[1]],
       degree = attr(splines2_x, "degree"),
@@ -122,43 +72,104 @@ S7::method(predict, CRFspline) <- function(
       Boundary.knots = attr(splines2_y, "Boundary.knots")
     )
     X <- row_kron(X2, X1)
-    pred <- X %*% object@coefficients@coefficients
     out <- data.frame(t1 = new_data[[1]], t2 = new_data[[2]])
   }
 
-  if (!log) {
-    out$.pred <- as.vector(exp(pred))
+  V <- if (se.fit || interval != "none") spline_vcov(object, vcov)
+
+  predict_output(
+    out,
+    X = X,
+    coefficients = object@coefficients@coefficients,
+    vcov = V,
+    se.fit = se.fit,
+    interval = interval,
+    level = level,
+    log = log
+  )
+}
+
+S7::method(predict, CRFbern) <- function(object, new_data = NULL, log = TRUE, ...) {
+  if (is.null(new_data)) {
+    out <- data.frame(.pred = numeric(nrow(object@time)))
+    pred <- object@fitted.values
   } else {
-    out$.pred <- as.vector(pred)
+    new_data <- check_new_data(new_data)
+    out <- data.frame(t1 = new_data[[1]], t2 = new_data[[2]])
+    pred <- bernstein_log_crf(object, new_data[[1]], new_data[[2]])
+  }
+  out$.pred <- if (log) pred else exp(pred)
+  out
+}
+
+# Validate the `new_data` argument of the predict() methods
+check_new_data <- function(new_data) {
+  if (!is.data.frame(new_data)) {
+    new_data <- as.data.frame(new_data)
+  }
+  if (ncol(new_data) != 2) {
+    cli::cli_abort(
+      "New data must have exactly two columns corresponding to two event times."
+    )
+  }
+  if (!all(vapply(new_data, is.numeric, logical(1)))) {
+    cli::cli_abort("All columns in new data must be numeric.")
+  }
+  new_data
+}
+
+# Add predictions, standard errors and confidence intervals of log(CRF) (or
+# CRF when `log = FALSE`) to `out`.
+predict_output <- function(
+  out,
+  X,
+  coefficients,
+  vcov,
+  se.fit,
+  interval,
+  level,
+  log
+) {
+  if (!is.numeric(level) || length(level) != 1 || level <= 0 || level >= 1) {
+    cli::cli_abort("{.arg level} must be a single number between 0 and 1.")
   }
 
+  pred <- as.vector(X %*% coefficients)
+  out$.pred <- if (log) pred else exp(pred)
+
   if (se.fit || interval != "none") {
-    covariance <- S7::props(object)$jackknife$vcov
-    if (is.null(covariance)) {
-      covariance <- object@vcov
-    }
-    se.logtheta <- sqrt(rowSums((X %*% covariance) * X))
+    se <- sqrt(rowSums((X %*% vcov) * X))
   }
 
   if (se.fit) {
-    out$.std_error <- as.vector(se.logtheta)
-    if (!log) {
-      out$.std_error <- as.vector(exp(pred) * se.logtheta)
-    }
+    # Delta method on the CRF scale
+    out$.std_error <- if (log) se else exp(pred) * se
   }
 
   if (interval == "confidence") {
-    z <- qnorm(1 - (1 - level) / 2)
-    lower <- pred - z * se.logtheta
-    upper <- pred + z * se.logtheta
-    if (!log) {
-      out$.pred_lower <- as.vector(exp(lower))
-      out$.pred_upper <- as.vector(exp(upper))
-    } else {
-      out$.pred_lower <- as.vector(lower)
-      out$.pred_upper <- as.vector(upper)
-    }
+    z <- stats::qnorm(1 - (1 - level) / 2)
+    lower <- pred - z * se
+    upper <- pred + z * se
+    out$.pred_lower <- if (log) lower else exp(lower)
+    out$.pred_upper <- if (log) upper else exp(upper)
   }
 
-  return(out)
+  out
+}
+
+# Covariance matrix of a spline fit: the Hessian-based ("independence")
+# covariance in @vcov, or the delete-one jackknife sandwich covariance.
+spline_vcov <- function(object, vcov = c("independence", "jackknife")) {
+  vcov <- match.arg(vcov)
+  if (vcov == "independence") {
+    return(object@vcov)
+  }
+  V <- object@jackknife$vcov
+  if (is.null(V)) {
+    cli::cli_abort(c(
+      "This fit does not contain a jackknife covariance.",
+      "i" = "Refit the model with {.code fit(..., jackknife = TRUE)}."
+    ))
+  }
+  V
 }

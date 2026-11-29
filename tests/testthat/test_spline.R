@@ -80,7 +80,7 @@ test_that("CRFspline predict dispatches to S3 BSpline method", {
   b1 <- splines2::bSpline(x, degree = 3, intercept = TRUE, df = 6)
   b2 <- splines2::bSpline(x, degree = 3, intercept = TRUE, df = 6)
   coefficients <- seq_len(ncol(b1) * ncol(b2)) / 100
-  fit <- CRFparallel::CRFspline(
+  fit <- CRFparallel:::CRFspline(
     model.matrix = CRFparallel:::row_kron(b2, b1),
     idx = seq_along(coefficients),
     splines2_list = list(b1, b2),
@@ -90,7 +90,7 @@ test_that("CRFspline predict dispatches to S3 BSpline method", {
     loglik = 0,
     reml = 0,
     iterations = 1L,
-    call = quote(CRFparallel::CRFspline())
+    call = quote(CRFparallel:::CRFspline())
   )
   new_data <- data.frame(t1 = c(2, 5), t2 = c(4, 8))
 

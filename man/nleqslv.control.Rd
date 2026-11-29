@@ -2,7 +2,7 @@
 % Please edit documentation in R/control.R
 \name{nleqslv.control}
 \alias{nleqslv.control}
-\title{Initialize control parameters for \code{nlesqslv} solvers}
+\title{Initialize control parameters for \code{nleqslv} solvers}
 \usage{
 nleqslv.control(method = "Broyden", global = "cline", ...)
 }
@@ -17,5 +17,5 @@ nleqslv.control(method = "Broyden", global = "cline", ...)
 A named list of control parameters.
 }
 \description{
-Initialize control parameters for \code{nlesqslv} solvers
+Initialize control parameters for \code{nleqslv} solvers
 }

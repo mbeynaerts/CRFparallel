@@ -37,18 +37,6 @@ estimate_bernstein <- function(
   )
 
   if (progress) {
-    cli::cli_progress_step("Estimating CRF using Bernstein estimator")
-  }
-
-  fitted.values <- bernstein_estimator_vec(
-    s1 = km_list$km1$surv,
-    s2 = km_list$km2$surv,
-    m = bernstein.control$m,
-    tau1 = tau1,
-    tau2 = tau2
-  )
-
-  if (progress) {
     cli::cli_progress_step("Creating output")
   }
 
@@ -56,6 +44,8 @@ estimate_bernstein <- function(
     method.args = bernstein.control,
     tau = c(tau1, tau2),
     marginal_km = km_list,
+    copula = copula,
+    time = data[, c("time1", "time2"), drop = FALSE],
     call = match.call()
   )
 
@@ -63,5 +53,5 @@ estimate_bernstein <- function(
     cli::cli_alert("Finished at {Sys.time()}")
   }
 
-  return(final)
+  final
 }

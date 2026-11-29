@@ -7,7 +7,7 @@ reml_spline <- function(
   H = NULL,
   minusLogLik = TRUE
 ) {
-  # H is hier gewoon de unpenalized hessian
+  # H is the unpenalized Hessian
 
   # Check whether penalty is applied
   if (is.null(Sl)) {
@@ -42,7 +42,7 @@ reml_spline <- function(
   ll <- L + penaltyLik / 2
   REML <- ll - logSl / 2 + logdetH / 2
 
-  # Merk op dat C++ code geïmplementeerd is voor -loglik
+  # Note that the C++ code computes -loglik
   sign <- ifelse(isTRUE(minusLogLik), 1, -1)
 
   return(list(ll = sign * ll, REML = sign * REML))

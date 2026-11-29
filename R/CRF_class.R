@@ -3,7 +3,7 @@ class_coefficients <- S7::new_class(
   properties = list(
     coefficients = class_vector,
     label = new_property(class_vector, getter = function(self) {
-      paste0("beta", 1:length(self@coefficients))
+      paste0("beta", seq_along(self@coefficients))
     })
   ),
   constructor = function(coef) {
@@ -46,28 +46,17 @@ class_splines2list <- S7::new_class(
   }
 )
 
-
-#' @export
+# Fitted spline model returned by fit(method = "spline"). The class is not
+# exported: users receive these objects from fit() but never construct them.
 CRFspline <- S7::new_class(
   "CRFspline",
   properties = list(
     model.matrix = class_model.matrix,
     splines2 = new_property(
       class_splines2list,
-      # validator = function(value) {
-      #   if (length(value) != 2) {
-      #     "@splines2 must be a list containing two splines2 objects"
-      #   }
-      #   if (
-      #     !inherits(value[[1]], "splines2") ||
-      #       !inherits(value[[1]], "splines2")
-      #   ) {
-      #     "At least one element of @splines2 is not a splines2 object."
-      #   }
-      # },
       setter = function(self, value) {
         if (length(self@splines2) != 0) {
-          cli_abort("@splines2 is read-only.")
+          cli::cli_abort("@splines2 is read-only.")
         }
         self@splines2 <- value
         self
@@ -111,7 +100,6 @@ CRFspline <- S7::new_class(
     new_object(
       S7_object(),
       model.matrix = class_model.matrix(model.matrix, idx),
-      # splines2 = splines2_list,
       splines2 = class_splines2list(splines2_list),
       vcov = vcov,
       hessian = hessian,
@@ -127,7 +115,7 @@ CRFspline <- S7::new_class(
   }
 )
 
-#' @export
+# Fitted polynomial model returned by fit(method = "polynomial"). Not exported.
 CRFpoly <- S7::new_class(
   "CRFpoly",
   properties = list(
@@ -137,14 +125,8 @@ CRFpoly <- S7::new_class(
     vcov = class_numeric,
     coefficients = class_coefficients,
     fitted.values = new_property(class_vector, getter = function(self) {
-      X <- self@model.matrix@model.matrix
-      if (!identical(attr(X, "coefficient.order"), "column-major")) {
-        columns <- as.vector(t(matrix(seq_len((self@degree + 1)^2), self@degree + 1)))
-        X <- X[, columns, drop = FALSE]
-      }
-      beta <- rep(0, (self@degree + 1)^2)
-      beta[self@model.matrix@idx] <- self@coefficients@coefficients
-      X %*% beta
+      X <- self@model.matrix@model.matrix[, self@model.matrix@idx, drop = FALSE]
+      as.vector(X %*% self@coefficients@coefficients)
     }),
     loglik = class_double,
     call = class_call
@@ -156,9 +138,8 @@ CRFpoly <- S7::new_class(
     vcov,
     coefficients,
     loglik,
-    call = call
+    call
   ) {
-    attr(model.matrix, "coefficient.order") <- "column-major"
     new_object(
       S7_object(),
       degree = method.args$degree,
@@ -172,7 +153,7 @@ CRFpoly <- S7::new_class(
   }
 )
 
-#' @export
+# Fitted Bernstein model returned by fit(method = "bernstein"). Not exported.
 CRFbern <- S7::new_class(
   "CRFbern",
   properties = list(
@@ -180,88 +161,48 @@ CRFbern <- S7::new_class(
     tau = class_vector,
     marginal_km = new_property(class_list, validator = function(value) {
       if (length(value) != 3L) {
-        "@marginal_km must be a list with exactly 3 survfit objects."
+        return("must be a list with exactly 3 survfit objects.")
       }
-      if (length(unique(sapply(value, class))) > 1L) {
-        "@marginal_km must only contain survfit objects."
+      if (!all(vapply(value, inherits, logical(1), what = "survfit"))) {
+        return("must only contain survfit objects.")
       }
     }),
+    copula = class_numeric,
+    time = class_numeric,
     fitted.values = new_property(class_vector, getter = function(self) {
-      as.vector(bernstein_estimator_vec(
-        s1 = self@marginal_km$km1$surv,
-        s2 = self@marginal_km$km2$surv,
-        m = self@m,
-        tau1 = self@tau[1],
-        tau2 = self@tau[2]
-      ))
+      bernstein_log_crf(self, self@time[, 1], self@time[, 2])
     }),
     call = class_call
   ),
-  constructor = function(method.args, tau, marginal_km, call) {
+  constructor = function(method.args, tau, marginal_km, copula, time, call) {
     new_object(
       S7_object(),
       m = method.args$m,
       tau = tau,
       marginal_km = marginal_km,
+      copula = copula,
+      time = time,
       call = call
     )
+  },
+  validator = function(self) {
+    if (!identical(dim(self@copula), rep(self@m + 1L, 2L))) {
+      return("@copula must be a (m + 1) x (m + 1) matrix.")
+    }
+    if (!is.matrix(self@time) || ncol(self@time) != 2L) {
+      return("@time must be a matrix with two columns.")
+    }
   }
 )
 
-# CRFspline.object <- function(method.args) {
-#   if (!is.list(method.args)) {
-#     cli::cli_abort("{.arg method.args} must be a {.cls list}.")
-#   }
-#   object <- CRF.object()
-#   object$method <- "spline"
-#   class(object) <- c("CRFspline", "CRF", "list")
-#   object$model.matrix <- matrix()
-#   object$vcov <- matrix()
-#   object$coefficients <- numeric(length = method.args$dim^2)
-#   attr(object$coefficients, "names") <- paste0("beta", 1:method.args$dim^2)
-#   attr(object$model.matrix, "idx") <- 1:(method.args$dim^2)
-#   attr(object$method, "type") <- method.args$type
-#   attr(object$method, "dim") <- method.args$dim
-#   attr(object$method, "degree") <- method.args$degree
-#   attr(object$method, "scale") <- method.args$scale
-#   attr(object$method, "lambda") <- numeric(length = 2)
-#   attr(object$method, "knots") <- vector("list", length = 2)
-#   attr(object$method, "splines2object") <- method.args$observed.region
-#   attr(object$method, "quantile") <- method.args$quantile
-#   attr(object$method, "iterations") <- integer()
-#   object$loglik <- numeric()
-#   object$reml <- numeric()
-#   object$model <- data.frame()
-# }
-
-# CRFpoly.object <- function(method.args) {
-#   if (!is.list(method.args)) {
-#     cli::cli_abort("{.arg method.args} must be a {.cls list}.")
-#   }
-#   object <- CRF.object()
-#   object$method <- "polynomial"
-#   object$model.matrix <- matrix()
-#   object$vcov <- matrix()
-#   l <- (method.args$restrict_degree + 1) *
-#     (method.args$restrict_degree + 2) /
-#     2
-#   object$coefficients <- numeric(length = l)
-#   attr(object$coefficients, "names") <- paste0("beta", 1:l)
-#   attr(object$model.matrix, "idx") <- integer()
-#   attr(object$method, "degree") <- method.args$degree
-#   attr(object$method, "restrict_degree") <- method.args$restrict_degree
-#   object$loglik <- numeric()
-#   object$reml <- NA
-#   object$model <- data.frame()
-#   class(object) <- c("CRFpoly", "CRF", "list")
-# }
-
-# CRFbern.object <- function(method.args) {
-#   stopifnot(is.list(method.args))
-#   object <- CRF.object()
-#   object$method <- "bernstein"
-#   object$m <- method.args$m
-#   object$tau <- numeric(length = 2)
-#   class(object) <- c("CRFbern", "CRF", "list")
-#   return(object)
-# }
+# log(CRF) of a Bernstein fit at the time points (t1, t2)
+bernstein_log_crf <- function(object, t1, t2) {
+  as.vector(bernstein_estimator_vec(
+    s1 = km_survival(object@marginal_km$km1, t1),
+    s2 = km_survival(object@marginal_km$km2, t2),
+    m = object@m,
+    tau1 = object@tau[1],
+    tau2 = object@tau[2],
+    copula = object@copula
+  ))
+}

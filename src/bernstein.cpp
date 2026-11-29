@@ -1,197 +1,201 @@
+// Bernstein estimator of the cross-ratio function for univariately censored
+// data (see R/estimate_bernstein.R).
+//
+// 1. estimate_copula() estimates the (survival) copula on the grid
+//    {tau + (1 - tau) * k / m : k = 0, ..., m} for both margins.
+// 2. bernstein_estimator_vec() smooths that copula with a Bernstein
+//    polynomial of order m and returns log(CRF) at given survival values.
+
 #include <RcppArmadillo.h>
 #include <RcppParallel.h>
 
-using namespace Rcpp;
+#include <algorithm>
+#include <functional>
 
 // [[Rcpp::depends(RcppArmadillo)]]
 // [[Rcpp::depends(RcppParallel)]]
 
-// TODO Add more comments to the code, especially in the copulaWorker class
-struct copulaWorker : public RcppParallel::Worker {
-  
+namespace {
+
+// ---------------------------------------------------------------------------
+// Empirical copula
+// ---------------------------------------------------------------------------
+
+// Computes row k of the copula grid for k in [begin, end):
+//   copula(k, l) = #{X > t1_k, Y > t2_l} / (n * G(max(t1_k, t2_l))),
+// where G is the Kaplan-Meier estimate of the censoring survival function.
+struct CopulaWorker : public RcppParallel::Worker {
   // Input
-  const arma::vec& Xtilde;
-  const arma::vec& Ytilde;
-  const arma::vec& inv1_vec;
-  const arma::vec& inv2_vec;
-  const arma::vec& kmc_times;
-  const arma::vec& kmc_survs;
-  
+  const arma::vec &Xtilde;    // observed times of the first margin
+  const arma::vec &Ytilde;    // observed times of the second margin
+  const arma::vec &inv1_vec;  // inverse of S1 at the grid points
+  const arma::vec &inv2_vec;  // inverse of S2 at the grid points
+  const arma::vec &kmc_times; // KM censoring times (sorted ascending)
+  const arma::vec &kmc_survs; // KM censoring survival probabilities
+
   // Constants
   double max_c;
   int n; // Number of observations
-  int m; // Grid size
-  
+  int m; // Bernstein order (grid has m + 1 points)
+
   // Output
-  arma::mat& copula;
+  arma::mat &copula;
 
-  // Constructor
-  copulaWorker(const arma::vec& X, const arma::vec& Y,
-             const arma::vec& i1, const arma::vec& i2,
-             const arma::vec& kct, const arma::vec& kcs,
-             double max_c, arma::mat& out, int m_grid)
-    : Xtilde(X), Ytilde(Y), inv1_vec(i1), inv2_vec(i2),
-      kmc_times(kct), kmc_survs(kcs), max_c(max_c),
-      n(X.n_elem), m(m_grid), copula(out) {}
+  CopulaWorker(const arma::vec &X, const arma::vec &Y, const arma::vec &i1,
+               const arma::vec &i2, const arma::vec &kct, const arma::vec &kcs,
+               double max_c, arma::mat &out, int m_grid)
+      : Xtilde(X), Ytilde(Y), inv1_vec(i1), inv2_vec(i2), kmc_times(kct),
+        kmc_survs(kcs), max_c(max_c), n(X.n_elem), m(m_grid), copula(out) {}
 
-  /**
-   * Helper: Kaplan-Meier Survival Lookup
-   * Performs an O(log N) binary search to find S(t).
-   * Assumes kmc_times is sorted ascending.
-   */
+  // Kaplan-Meier survival of the censoring distribution at time t.
   double get_km_surv(double t) const {
-    if (t > max_c) return 0.0;
-    if (kmc_times.is_empty() || t < kmc_times[0]) return 1.0;
+    if (t > max_c)
+      return 0.0;
+    if (kmc_times.is_empty() || t < kmc_times[0])
+      return 1.0;
 
-    // Find the first element strictly greater than t
+    // Survival value at the last censoring time at or before t
     auto it = std::upper_bound(kmc_times.begin(), kmc_times.end(), t);
-    
-    // Step back one to get the survival value at or just before t
     int idx = std::distance(kmc_times.begin(), it) - 1;
     return kmc_survs[idx];
   }
 
-  // Parallel Execution Logic
   void operator()(std::size_t begin, std::size_t end) {
     for (std::size_t k = begin; k < end; ++k) {
       double t1 = inv1_vec[k];
-      
+
       for (int l = 0; l <= m; ++l) {
         double t2 = inv2_vec[l];
         double t_max = std::max(t1, t2);
 
-        // Count how many observations satisfy X > t1 and Y > t2.
         int num = arma::accu((Xtilde > t1) && (Ytilde > t2));
-
-        // Denominator lookup
         double denum = get_km_surv(t_max);
 
-        // Result calculation with safety check for zero denominator
+        // Guard against a vanishing censoring survival
         if (denum > 1e-10) {
           copula(k, l) = (double)num / (double(n) * denum);
         } else {
-          copula(k, l) = 0.0; 
+          copula(k, l) = 0.0;
         }
       }
     }
   }
 };
 
-struct BernsteinWorker : public RcppParallel::Worker {
+// ---------------------------------------------------------------------------
+// Bernstein estimator
+// ---------------------------------------------------------------------------
 
+// log(choose(m, k)) for k = 0, ..., m. Computed once, outside the parallel
+// region, so that the workers never call into R.
+arma::vec log_choose(int m) {
+  arma::vec out(m + 1);
+  for (int k = 0; k <= m; ++k) {
+    out(k) = R::lchoose(m, k);
+  }
+  return out;
+}
+
+// log(CRF) of the Bernstein-smoothed copula at survival values (s1, s2).
+// p1, p2, p1_acc and p2_acc are workspace vectors of length m + 1.
+double bernstein_log_crf(double s1, double s2, int m, double tau1, double tau2,
+                         const arma::mat &copula, const arma::vec &lchoose_m,
+                         arma::vec &p1, arma::vec &p2, arma::vec &p1_acc,
+                         arma::vec &p2_acc) {
+  // Clamp the weights to avoid log(0) in the Bernstein basis.
+  const double eps = 1e-10;
+  double w1 = std::clamp((s1 - tau1) / (1.0 - tau1), eps, 1.0 - eps);
+  double w2 = std::clamp((s2 - tau2) / (1.0 - tau2), eps, 1.0 - eps);
+
+  double inv_w1 = 1.0 / (w1 * (1.0 - w1));
+  double inv_w2 = 1.0 / (w2 * (1.0 - w2));
+
+  for (int k = 0; k <= m; ++k) {
+    // Bernstein basis: dbinom(k, m, w)
+    double b1 = std::exp(lchoose_m(k) + k * std::log(w1) +
+                         (m - k) * std::log(1.0 - w1));
+    double b2 = std::exp(lchoose_m(k) + k * std::log(w2) +
+                         (m - k) * std::log(1.0 - w2));
+
+    p1(k) = b1;
+    p2(k) = b2;
+
+    // Derivatives of the Bernstein basis
+    p1_acc(k) = b1 * (k - m * w1) * inv_w1;
+    p2_acc(k) = b2 * (k - m * w2) * inv_w2;
+  }
+
+  // sum1 = p1' C p2, sum2 = p1_acc' C p2, sum3 = p1' C p2_acc,
+  // sum4 = p1_acc' C p2_acc. Pre-computing C p2 and C p2_acc reduces every
+  // quadratic form to an O(m) inner product.
+  arma::vec cop_p2 = copula * p2;
+  arma::vec cop_p2_acc = copula * p2_acc;
+
+  double sum1 = arma::dot(p1, cop_p2);
+  double sum2 = arma::dot(p1_acc, cop_p2);
+  double sum3 = arma::dot(p1, cop_p2_acc);
+  double sum4 = arma::dot(p1_acc, cop_p2_acc);
+
+  // log(sum1 * sum4 / (sum2 * sum3))
+  return std::log(sum1) + std::log(sum4) - std::log(sum2) - std::log(sum3);
+}
+
+struct BernsteinWorker : public RcppParallel::Worker {
   // Input
-  const arma::vec& s1_vec;
-  const arma::vec& s2_vec;
-  const arma::mat& copula;
+  const arma::vec &s1_vec;
+  const arma::vec &s2_vec;
+  const arma::mat &copula;
+  const arma::vec &lchoose_m;
   const int m;
   const double tau1;
   const double tau2;
-  
+
   // Output
-  arma::vec& results;
+  arma::vec &results;
 
-  BernsteinWorker(const arma::vec& s1, const arma::vec& s2, const arma::mat& cop,
-                  int m_val, double t1, double t2, arma::vec& res)
-    : s1_vec(s1), s2_vec(s2), copula(cop), m(m_val), tau1(t1), tau2(t2), results(res) {}
-
-  // log-binomial density
-  double log_dbinom(int k, int n, double p) const {
-    if (p <= 0) return (k == 0) ? 0.0 : -1e100;
-    if (p >= 1) return (k == n) ? 0.0 : -1e100;
-    return R::lchoose(n, k) + k * std::log(p) + (n - k) * std::log(1.0 - p);
-  }
+  BernsteinWorker(const arma::vec &s1, const arma::vec &s2,
+                  const arma::mat &cop, const arma::vec &lchoose_m, int m_val,
+                  double t1, double t2, arma::vec &res)
+      : s1_vec(s1), s2_vec(s2), copula(cop), lchoose_m(lchoose_m), m(m_val),
+        tau1(t1), tau2(t2), results(res) {}
 
   void operator()(std::size_t begin, std::size_t end) {
     arma::vec p1(m + 1);
     arma::vec p2(m + 1);
     arma::vec p1_acc(m + 1);
     arma::vec p2_acc(m + 1);
-    double eps = 1e-10;
 
     for (std::size_t i = begin; i < end; ++i) {
-      // Calculate weights
-      // Note that we clamp w1 and w2 to avoid issues with log(0) in the Bernstein
-      // basis calculations.
-      double w1 = std::clamp((s1_vec[i] - tau1) / (1.0 - tau1), eps, 1.0 - eps);
-      double w2 = std::clamp((s2_vec[i] - tau2) / (1.0 - tau2), eps, 1.0 - eps);
-
-      double inv_w1 = 1.0 / (w1 * (1.0 - w1));
-      double inv_w2 = 1.0 / (w2 * (1.0 - w2));
-
-      for (int k = 0; k <= m; ++k) {
-        double b1 = std::exp(log_dbinom(k, m, w1));
-        double b2 = std::exp(log_dbinom(k, m, w2));
-
-        // Bernstein basis
-        p1(k) = b1;
-        p2(k) = b2;
-        
-        // Derivatives of Bernstein basis
-        p1_acc(k) = b1 * (k - m * w1) * inv_w1;
-        p2_acc(k) = b2 * (k - m * w2) * inv_w2;
-      }
-
-      // Use matrix products instead of the original sums in Ömer's R code
-      // sum1 = p1.t() * copula * p2
-      // sum2 = p1_acc.t() * copula * p2
-      // sum3 = p1.t() * copula * p2_acc
-      // sum4 = p1_acc.t() * Chat * p2_acc
-
-      // Pre-calculating Chat * p simplifies each matrix product from O(m^2) to O(m)
-      arma::vec cop_p2 = copula * p2;
-      arma::vec cop_p2_acc = copula * p2_acc;
-
-      // Inner products: O(m)
-      double sum1 = arma::dot(p1, cop_p2);
-      double sum2 = arma::dot(p1_acc, cop_p2);
-      double sum3 = arma::dot(p1, cop_p2_acc);
-      double sum4 = arma::dot(p1_acc, cop_p2_acc);
-
-      // log(CRF)
-      results[i] = std::log(sum1) + std::log(sum4) - std::log(sum2) - std::log(sum3);
+      results[i] = bernstein_log_crf(s1_vec[i], s2_vec[i], m, tau1, tau2,
+                                     copula, lchoose_m, p1, p2, p1_acc, p2_acc);
     }
   }
 };
 
-// Log of binomial density to avoid interfacing with R's dbinom
-double log_dbinom(int k, int n, double p) {
-  if (p <= 0)
-    return (k == 0) ? 0.0 : -INFINITY;
-  if (p >= 1)
-    return (k == n) ? 0.0 : -INFINITY;
-  return std::lgamma(n + 1) - std::lgamma(k + 1) - std::lgamma(n - k + 1) +
-         k * std::log(p) + (n - k) * std::log(1.0 - p);
-}
-
+} // namespace
 
 /*
  * estimate_copula
- * The main R-accessible function to compute the copula matrix.
- * @param data    Matrix containing t1, t2, and status vectors (biSurv object)
- * @param km1s    KM-estimator S(t1) as a list with time and surv vectors(survfit object)
- * @param km2s    KM-estimator S(t2) as a list with time and surv vectors(survfit object)
- * @param kmc     KM-estimator S(status) as a list with time and surv vectors(survfit object)
- * @param m       Bernstein orders
+ * Estimates the copula on the (m + 1) x (m + 1) Bernstein grid.
+ * @param t1, t2  Observed event times of both margins
+ * @param max_c   Largest censoring time
+ * @param km1     KM-estimator S(t1) (survfit object with `time` and `surv`)
+ * @param km2     KM-estimator S(t2) (survfit object with `time` and `surv`)
+ * @param kmc     KM-estimator of the censoring distribution (survfit object)
+ * @param m       Bernstein order
  * @param tau1    min(S(t1))
  * @param tau2    min(S(t2))
  */
 // [[Rcpp::export]]
-arma::mat estimate_copula(arma::vec &t1,
-                          arma::vec &t2,
-                          double max_c,
-                          Rcpp::List &km1, // KM-estimator S(t1)
-                          Rcpp::List &km2, // KM-estimator S(t2)
-                          Rcpp::List &kmc, // KM-estimator S(status)
-                          int m, // Bernstein order
-                          double tau1, // min(S(t1))
-                          double tau2) { // min(S(t2))
-  
-
+arma::mat estimate_copula(arma::vec &t1, arma::vec &t2, double max_c,
+                          Rcpp::List &km1, Rcpp::List &km2, Rcpp::List &kmc,
+                          int m, double tau1, double tau2) {
   arma::vec k1t = km1["time"], k1s = km1["surv"];
   arma::vec k2t = km2["time"], k2s = km2["surv"];
   arma::vec kct = kmc["time"], kcs = kmc["surv"];
 
-  // Vector of times where S(t1) <= fk and S(t2) <= fl for the grid points fk and fl.
+  // Smallest observed times at which S(t1) <= fk and S(t2) <= fl, for the
+  // grid points fk and fl.
   arma::vec inv1(m + 1);
   arma::vec inv2(m + 1);
 
@@ -199,101 +203,51 @@ arma::mat estimate_copula(arma::vec &t1,
     double fk = tau1 + (1.0 - tau1) * (double(i) / m);
     double fl = tau2 + (1.0 - tau2) * (double(i) / m);
 
-    // Find the first element for which S(t_1) <= fk
-    // Since S(t_1) is decreasing, we use std::greater
-    auto it1 = std::lower_bound(k1s.begin(), k1s.end(), fk, std::greater<double>());
-    inv1[i] = (it1 == k1s.end()) ? k1t.max() : k1t[std::distance(k1s.begin(), it1)];
-    // Find the first element for which S(t_1) <= fk
-    // Since S(t_1) is decreasing, we use std::greater
-    auto it2 = std::lower_bound(k2s.begin(), k2s.end(), fl, std::greater<double>());
-    inv2[i] = (it2 == k2s.end()) ? k2t.max() : k2t[std::distance(k2s.begin(), it2)];
+    // S is decreasing, hence std::greater
+    auto it1 =
+        std::lower_bound(k1s.begin(), k1s.end(), fk, std::greater<double>());
+    inv1[i] =
+        (it1 == k1s.end()) ? k1t.max() : k1t[std::distance(k1s.begin(), it1)];
+
+    auto it2 =
+        std::lower_bound(k2s.begin(), k2s.end(), fl, std::greater<double>());
+    inv2[i] =
+        (it2 == k2s.end()) ? k2t.max() : k2t[std::distance(k2s.begin(), it2)];
   }
 
-  // Initialize output matrix
   arma::mat copula(m + 1, m + 1);
-
-  // Initialize and run the parallel worker
-  copulaWorker worker(t1, t2, inv1, inv2, kct, kcs, max_c, copula, m);
-  
-  // Parallelize across rows of the grid
+  CopulaWorker worker(t1, t2, inv1, inv2, kct, kcs, max_c, copula, m);
   RcppParallel::parallelFor(0, m + 1, worker);
 
   return copula;
 }
 
-double bernstein_estimator(const double &s1, const double &s2, const int &m,
-                          const double &tau1, const double &tau2,
-                          const arma::mat &copula) {
-
-  // s1, s2: estimated survival functions in t1 and t2 (eg. from Kaplan-Meier)
-  // m: Bernstein order
-  // tau1, tau2: min(s1) and min(s2) (ie. the largest observed time point)
-  // Chat: estimated copula function
-
-  // Calculate weights
-  // Note that we clamp w1 and w2 to avoid issues with log(0) in the Bernstein
-  // basis calculations.
-  double eps = 1e-10;
-  double w1 = std::clamp((s1 - tau1) / (1.0 - tau1), eps, 1.0 - eps);
-  double w2 = std::clamp((s2 - tau2) / (1.0 - tau2), eps, 1.0 - eps);
-
-  // double w1 = (s1 - tau1) / (1.0 - tau1);
-  // double w2 = (s2 - tau2) / (1.0 - tau2);
-
-  // Bernstein basis
-  arma::vec p1(m + 1);
-  arma::vec p2(m + 1);
-
-  // Derivatives of Bernstein basis
-  arma::vec p1_acc(m + 1);
-  arma::vec p2_acc(m + 1);
-
-  // Pre-calculate constants to avoid repeated division
-  double inv_w1 = (1.0 / (w1 * (1.0 - w1)));
-  double inv_w2 = (1.0 / (w2 * (1.0 - w2)));
-
-  for (int k = 0; k <= m; ++k) {
-    // Original R: choose(m, k) * w^k * (1-w)^(m-k)
-    // This is just dbinom(k,m,w) in R
-    // double b1 = R::dbinom(k, m, w1, false);
-    // double b2 = R::dbinom(k, m, w2, false);
-    double b1 = std::exp(log_dbinom(k, m, w1));
-    double b2 = std::exp(log_dbinom(k, m, w2));
-
-    p1(k) = b1;
-    p2(k) = b2;
-    p1_acc(k) = b1 * (k - m * w1) * inv_w1;
-    p2_acc(k) = b2 * (k - m * w2) * inv_w2;
+/*
+ * bernstein_estimator_vec
+ * log(CRF) of the Bernstein estimator at the survival values (s1[i], s2[i]).
+ * @param s1, s2  Marginal survival probabilities (same length)
+ * @param m       Bernstein order
+ * @param tau1    min(S(t1))
+ * @param tau2    min(S(t2))
+ * @param copula  (m + 1) x (m + 1) copula grid from estimate_copula()
+ */
+// [[Rcpp::export]]
+arma::vec bernstein_estimator_vec(const arma::vec &s1, const arma::vec &s2,
+                                  int m, double tau1, double tau2,
+                                  const arma::mat &copula) {
+  if (s1.n_elem != s2.n_elem) {
+    Rcpp::stop("`s1` and `s2` must have the same length.");
+  }
+  if (copula.n_rows != static_cast<arma::uword>(m + 1) ||
+      copula.n_cols != static_cast<arma::uword>(m + 1)) {
+    Rcpp::stop("`copula` must be a (m + 1) x (m + 1) matrix.");
   }
 
-  // Use matrix products instead of the original sums in Ömer's R code
-  // sum1 = p1.t() * copula * p2
-  // sum2 = p1_acc.t() * copula * p2
-  // sum3 = p1.t() * copula * p2_acc
-  // sum4 = p1_acc.t() * Chat * p2_acc
-
-  // Pre-calculating Chat * p simplifies each matrix product from O(m^2) to O(m)
-  arma::vec copula_p2 = copula * p2;
-  arma::vec copula_p2_acc = copula * p2_acc;
-
-  double sum1 = arma::as_scalar(p1.t() * copula_p2);
-  double sum2 = arma::as_scalar(p1_acc.t() * copula_p2);
-  double sum3 = arma::as_scalar(p1.t() * copula_p2_acc);
-  double sum4 = arma::as_scalar(p1_acc.t() * copula_p2_acc);
-
-  // return (sum1 * sum4) / (sum2 * sum3);
-  return std::log(sum1) + std::log(sum4) - std::log(sum2) - std::log(sum3);
-}
-
-
-// [[Rcpp::export]]
-arma::vec bernstein_estimator_vec(const arma::vec& s1, const arma::vec& s2, 
-                                 int m, double tau1, double tau2, 
-                                 const arma::mat& copula) {
   int n = s1.n_elem;
   arma::vec results(n);
+  arma::vec lchoose_m = log_choose(m);
 
-  BernsteinWorker worker(s1, s2, copula, m, tau1, tau2, results);
+  BernsteinWorker worker(s1, s2, copula, lchoose_m, m, tau1, tau2, results);
   RcppParallel::parallelFor(0, n, worker);
 
   return results;

@@ -1,24 +1,15 @@
 estimate_poly <- function(
   y,
-  start = rep(0, 10),
-  degree = 3,
-  restrict_degree = 3,
-  nleqslv.control = list(),
-  poly.control = list(),
+  nleqslv.control,
+  poly.control,
   progress = TRUE,
   ncores = 1
 ) {
-  # nleqslv.control <- utils::modifyList(
-  #   get("nleqslv.control", mode = "function")(),
-  #   nleqslv.control
-  # )
-  # poly.control <- utils::modifyList(
-  #   get("polynomial.control", mode = "function")(),
-  #   poly.control
-  # )
-
   RcppParallel::setThreadOptions(numThreads = ncores)
   on.exit(RcppParallel::setThreadOptions(numThreads = 1), add = TRUE)
+
+  degree <- poly.control$degree
+  restrict_degree <- poly.control$restrict_degree
 
   if (progress) {
     cli::cli_h1(
@@ -30,22 +21,16 @@ estimate_poly <- function(
 
   datalist <- prepare_data(y, ncores = ncores)
 
-  # X1 <- cbind(1, datalist$X[, 1], datalist$X[, 1]^2, datalist$X[, 1]^3)
-  # X2 <- cbind(1, datalist$X[, 2], datalist$X[, 2]^2, datalist$X[, 2]^3)
-
   if (progress) {
     cli::cli_progress_step("Constructing model matrix")
   }
 
-  X1 <- model.matrix(
-    ~ poly(datalist$X[, 1], degree = degree, raw = TRUE, simple = TRUE)
-  )
-  X2 <- model.matrix(
-    ~ poly(datalist$X[, 2], degree = degree, raw = TRUE, simple = TRUE)
-  )
-
+  X1 <- poly_basis(datalist$X[, 1], degree)
+  X2 <- poly_basis(datalist$X[, 2], degree)
   model.matrix <- row_kron(X2, X1)
 
+  # Column-major (0-based) indices of the coefficients with total degree
+  # <= restrict_degree
   idx <- keep_indices(
     poly_degree = degree,
     restrict_degree = restrict_degree
@@ -56,17 +41,25 @@ estimate_poly <- function(
   }
 
   beta <- nleqslv::nleqslv(
-    #FIXME Add ... output from nleqslv.control to input of nleqslv
-    x = start,
+    x = rep(0, length(idx)),
     fn = gradient_poly,
     jac = hessian_poly,
     method = nleqslv.control$method,
     global = nleqslv.control$global,
+    control = nleqslv.control[
+      setdiff(names(nleqslv.control), c("method", "global"))
+    ],
     idx = idx,
     datalist = datalist,
     X1 = X1,
     X2 = X2
   )
+  if (beta$termcd > 2) {
+    cli::cli_warn(c(
+      "The polynomial estimating equations may not have been solved.",
+      "i" = "{.fun nleqslv::nleqslv}: {beta$message}"
+    ))
+  }
 
   if (progress) {
     cli::cli_progress_step("Calculating variance-covariance matrix")
@@ -74,10 +67,11 @@ estimate_poly <- function(
 
   V <- hessian_poly(beta$x, X1 = X1, X2 = X2, datalist = datalist, idx = idx)
 
-  # final$fitted.values <- X1 %*% coef.matrix %*% t(X2)
-  # final$coefficients <- beta$x
-  # final$vcov <- solve(V)
-  # final$loglik <- beta$fvec
+  # Log-likelihood at the estimate (loglikC() returns -loglik and expects the
+  # full coefficient vector)
+  full <- numeric(ncol(model.matrix))
+  full[idx + 1] <- beta$x
+  loglik <- -loglikC(full, datalist, X1, X2)
 
   if (progress) {
     cli::cli_progress_step("Creating output")
@@ -89,7 +83,7 @@ estimate_poly <- function(
     idx = idx + 1, # Convert C++ idx to R idx
     vcov = solve(V),
     coefficients = beta$x,
-    loglik = beta$fvec,
+    loglik = loglik,
     call = match.call()
   )
 
@@ -97,5 +91,10 @@ estimate_poly <- function(
     cli::cli_alert("Finished at {Sys.time()}")
   }
 
-  return(final)
+  final
+}
+
+# Raw polynomial basis (1, t, ..., t^degree)
+poly_basis <- function(t, degree) {
+  outer(t, 0:degree, `^`)
 }

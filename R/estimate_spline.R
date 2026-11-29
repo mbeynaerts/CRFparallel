@@ -7,15 +7,13 @@ estimate_spline <- function(
   nleqslv.control = list(),
   progress = TRUE,
   ncores = 1,
-  jackknife = TRUE
+  jackknife = FALSE
 ) {
   if (!is.logical(jackknife) || length(jackknife) != 1L || is.na(jackknife)) {
     cli::cli_abort("{.arg jackknife} must be TRUE or FALSE.")
   }
   RcppParallel::setThreadOptions(numThreads = ncores)
   on.exit(RcppParallel::setThreadOptions(numThreads = 1), add = TRUE)
-
-  repara <- FALSE # Reparameterization is currently not implemented for the extended Fellner-Schall method
 
   tiny <- .Machine$double.eps^0.5
 
@@ -36,24 +34,24 @@ estimate_spline <- function(
   obj1 <- construct_spline(
     t = datalist$X[, 1],
     delta = datalist$delta[, 1],
+    knots = spline.control$knots[[1]],
     dim = spline.control$dim,
     degree = spline.control$degree,
     type = spline.control$type,
     quantile = spline.control$quantile,
     scale = spline.control$scale,
-    repara = repara,
     observed.region = spline.control$observed.region,
     knot.margin = spline.control$knot.margin
   )
   obj2 <- construct_spline(
     t = datalist$X[, 2],
     delta = datalist$delta[, 2],
+    knots = spline.control$knots[[2]],
     dim = spline.control$dim,
     degree = spline.control$degree,
     type = spline.control$type,
     quantile = spline.control$quantile,
     scale = spline.control$scale,
-    repara = repara,
     observed.region = spline.control$observed.region,
     knot.margin = spline.control$knot.margin
   )
@@ -101,7 +99,6 @@ estimate_spline <- function(
 
     # Some calculations to update lambda later...
     Sl <- lambda[1] * S1 + lambda[2] * S2
-    # Sl.inv <- MASS::ginv(Sl)
     Sl.inv <- sym_ginv(Sl)
 
     # Calculate V
@@ -109,7 +106,7 @@ estimate_spline <- function(
 
     # Calculate trSSj, trVS and bSb
     trSSj <- trVS <- bSb <- rep(0, length(S))
-    for (i in 1:length(S)) {
+    for (i in seq_along(S)) {
       trSSj[i] <- sum(diag(Sl.inv %*% S[[i]]))
       trVS[i] <- sum(diag(V %*% S[[i]]))
       bSb[i] <- t(fit$beta) %*% S[[i]] %*% fit$beta
@@ -215,18 +212,25 @@ estimate_spline <- function(
         stop_reason <- "Log-likelihood not changing"
         converged <- TRUE
         break
-      } # if (abs(old.ll-fit$ll)<100*eps*abs(fit$ll))
+      }
       old.ll <- fit$ll
     }
   } # End of for loop
 
   if (progress) {
     cli::cli_progress_done(
-      result = if (converged) "done" else "failed" # FIXME Still 100 iterations in output
+      result = if (converged) "done" else "failed"
     )
     if (!is.null(stop_reason)) {
       cli::cli_alert_info(stop_reason)
     }
+  }
+
+  if (!converged) {
+    cli::cli_warn(c(
+      "The generalized Fellner-Schall method did not converge in {efs.control$maxiter} iterations.",
+      "i" = "Increase {.code maxiter} in {.fun efs.control} or relax its tolerances."
+    ))
   }
 
   penalized.hessian <- fit$hessian + lambda.new[1] * S1 + lambda.new[2] * S2
@@ -266,5 +270,5 @@ estimate_spline <- function(
     cli::cli_inform(c("i" = "Finished at {format(Sys.time(), '%H:%M')}"))
   }
 
-  return(final)
+  final
 }

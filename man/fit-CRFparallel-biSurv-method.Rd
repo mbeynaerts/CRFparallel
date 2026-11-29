@@ -2,6 +2,7 @@
 % Please edit documentation in R/fit.R
 \name{fit,CRFparallel::biSurv-method}
 \alias{fit,CRFparallel::biSurv-method}
+\alias{fit}
 \title{Fit the cross ratio functions using splines, polynomials or Bernstein polynomials.}
 \usage{
 ## S7 method for class <CRFparallel::biSurv>
@@ -13,15 +14,15 @@ fit(
   fs.control = list(),
   ncores = 1,
   progress = TRUE,
-  jackknife = TRUE
+  jackknife = FALSE
 )
 }
 \arguments{
 \item{biSurv}{An object of class \code{biSurv}.}
 
-\item{method}{A character string specifying the method to be used for fitting the model. Options are 'spline' for spline-based estimation, 'polynomial' for polynomial-based estimation, and 'bernstein' for Bernstein polynomial-based estimation. Default is 'spline'.}
+\item{method}{A character string specifying the estimation method: \code{"polynomial"} for polynomial-based estimation, \code{"spline"} for penalized spline-based estimation and \code{"bernstein"} for Bernstein polynomial-based estimation (only for univariately censored data). Default is \code{"polynomial"}.}
 
-\item{control}{An optional list of control parameters for the \code{nleqslv} optimization algorithm. See \code{\link[=spline.control]{spline.control()}} for spline-based estimation, \code{\link[=polynomial.control]{polynomial.control()}} for polynomial-based estimation, and \code{\link[=bernstein.control]{bernstein.control()}} for Bernstein-based estimation.}
+\item{control}{An optional list of control parameters for the selected method. See \code{\link[=spline.control]{spline.control()}} for spline-based estimation, \code{\link[=polynomial.control]{polynomial.control()}} for polynomial-based estimation, and \code{\link[=bernstein.control]{bernstein.control()}} for Bernstein-based estimation.}
 
 \item{nleqslv.control}{An optional list of control parameters for the \code{nleqslv} optimization algorithm. See \code{\link[=nleqslv.control]{nleqslv.control()}} for details.}
 
@@ -31,29 +32,27 @@ fit(
 
 \item{progress}{Logical indicating whether to print progress messages during model fitting. Default is \code{TRUE}.}
 
-\item{jackknife}{Logical indicating whether spline fits additionally calculate
-a delete-one score-based sandwich covariance. Default is \code{TRUE}. Set to
-\code{FALSE} to skip the extra data preparations. Ignored for other methods.}
+\item{jackknife}{Logical indicating whether to calculate
+a delete-one score-based sandwich covariance for spline-based estimation. Default is \code{FALSE}. Ignored for other methods.}
 }
 \value{
-An object of class \code{CRFspline}, \code{CRFpoly} or \code{CRFbern} containing the fitted model parametersn and other relevant information depending on the method used for estimation.
+An object of class \code{CRFspline}, \code{CRFpoly} or \code{CRFbern} containing the fitted model parameters and other relevant information depending on the method used for estimation. These objects support \code{predict()}, \code{fitted()}, \code{print()} and (except for \code{CRFbern}) \code{coef()}, \code{summary()} and \code{logLik()}.
 }
 \description{
 Fit the cross ratio functions using splines, polynomials or Bernstein polynomials.
 }
 \details{
 Coefficients use column-major tensor ordering, with the first
-margin varying fastest. Prediction uses the same ordering. Models fitted
-using the temporary row-major fitting convention should be refitted.
-For spline fits, \verb{@vcov} retains the Hessian-based covariance,
-\verb{@hessian} and \verb{@penalized.hessian} retain the final Hessians, and
-\verb{@jackknife$vcov} contains the additional sandwich covariance when requested.
+margin varying fastest. For spline fits, \verb{@vcov} retains the Hessian-based
+("independence") covariance, \verb{@hessian} and \verb{@penalized.hessian} retain the
+final Hessians, and \verb{@jackknife$vcov} contains the additional sandwich
+covariance when requested.
 The jackknife evaluates scores at the fitted coefficients, recalculates
 risk sets after each deletion, and holds knots, smoothing parameters and
 penalty scaling fixed. It does not refit models or account for smoothing
 selection uncertainty or smoothing bias. \verb{@jackknife} is an empty list when
-skipped. Prediction standard errors, confidence intervals and coefficient
-summaries use \verb{@jackknife$vcov} when available and otherwise use \verb{@vcov}.
+skipped. \code{predict()} and \code{summary()} use \verb{@vcov} by default; pass
+\code{vcov = "jackknife"} to use \verb{@jackknife$vcov} instead.
 \verb{@jackknife$score.variance} stores the estimated variability of the total
 unpenalized score, and \verb{@jackknife$nobs} is the number of observation rows.
 Independent observation rows are assumed. The additional covariance is
