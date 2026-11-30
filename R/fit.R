@@ -154,7 +154,7 @@ NULL
 
 # The method is a named function so that R CMD check can match it with its
 # documented usage. S3 dispatch does not find it under this name, because the
-# S3 class of biSurv objects is "CRFparallel::biSurv": the S7::method()
+# S3 class of biSurv objects is "crossratio::biSurv": the S7::method()
 # registration at the end of this file is what makes fit() dispatch. The
 # S3method(fit, biSurv) directive only satisfies the S3 consistency checks.
 #' @exportS3Method generics::fit

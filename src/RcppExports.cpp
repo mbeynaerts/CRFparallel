@@ -13,7 +13,7 @@ Rcpp::Rostream<false>& Rcpp::Rcerr = Rcpp::Rcpp_cerr_get();
 
 // estimate_copula
 arma::mat estimate_copula(arma::vec& t1, arma::vec& t2, double max_c, Rcpp::List& km1, Rcpp::List& km2, Rcpp::List& kmc, int m, double tau1, double tau2);
-RcppExport SEXP _CRFparallel_estimate_copula(SEXP t1SEXP, SEXP t2SEXP, SEXP max_cSEXP, SEXP km1SEXP, SEXP km2SEXP, SEXP kmcSEXP, SEXP mSEXP, SEXP tau1SEXP, SEXP tau2SEXP) {
+RcppExport SEXP _crossratio_estimate_copula(SEXP t1SEXP, SEXP t2SEXP, SEXP max_cSEXP, SEXP km1SEXP, SEXP km2SEXP, SEXP kmcSEXP, SEXP mSEXP, SEXP tau1SEXP, SEXP tau2SEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::RNGScope rcpp_rngScope_gen;
@@ -32,7 +32,7 @@ END_RCPP
 }
 // bernstein_estimator_vec
 arma::vec bernstein_estimator_vec(const arma::vec& s1, const arma::vec& s2, int m, double tau1, double tau2, const arma::mat& copula);
-RcppExport SEXP _CRFparallel_bernstein_estimator_vec(SEXP s1SEXP, SEXP s2SEXP, SEXP mSEXP, SEXP tau1SEXP, SEXP tau2SEXP, SEXP copulaSEXP) {
+RcppExport SEXP _crossratio_bernstein_estimator_vec(SEXP s1SEXP, SEXP s2SEXP, SEXP mSEXP, SEXP tau1SEXP, SEXP tau2SEXP, SEXP copulaSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::RNGScope rcpp_rngScope_gen;
@@ -48,7 +48,7 @@ END_RCPP
 }
 // loglikC
 double loglikC(arma::colvec& x, const Rcpp::List& datalist, const arma::mat& X1, const arma::mat& X2);
-RcppExport SEXP _CRFparallel_loglikC(SEXP xSEXP, SEXP datalistSEXP, SEXP X1SEXP, SEXP X2SEXP) {
+RcppExport SEXP _crossratio_loglikC(SEXP xSEXP, SEXP datalistSEXP, SEXP X1SEXP, SEXP X2SEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::RNGScope rcpp_rngScope_gen;
@@ -62,7 +62,7 @@ END_RCPP
 }
 // gradient_fast
 arma::vec gradient_fast(arma::colvec& x, const Rcpp::List& datalist, const arma::mat& X1, const arma::mat& X2);
-RcppExport SEXP _CRFparallel_gradient_fast(SEXP xSEXP, SEXP datalistSEXP, SEXP X1SEXP, SEXP X2SEXP) {
+RcppExport SEXP _crossratio_gradient_fast(SEXP xSEXP, SEXP datalistSEXP, SEXP X1SEXP, SEXP X2SEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::RNGScope rcpp_rngScope_gen;
@@ -76,7 +76,7 @@ END_RCPP
 }
 // hessian_fast_batched
 arma::mat hessian_fast_batched(arma::colvec& x, const Rcpp::List& datalist, const arma::mat& X1, const arma::mat& X2, int batch_size);
-RcppExport SEXP _CRFparallel_hessian_fast_batched(SEXP xSEXP, SEXP datalistSEXP, SEXP X1SEXP, SEXP X2SEXP, SEXP batch_sizeSEXP) {
+RcppExport SEXP _crossratio_hessian_fast_batched(SEXP xSEXP, SEXP datalistSEXP, SEXP X1SEXP, SEXP X2SEXP, SEXP batch_sizeSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::RNGScope rcpp_rngScope_gen;
@@ -91,7 +91,7 @@ END_RCPP
 }
 // hessian_fast_batched_parallel
 arma::mat hessian_fast_batched_parallel(arma::colvec& x, const Rcpp::List& datalist, const arma::mat& X1, const arma::mat& X2, int batch_size);
-RcppExport SEXP _CRFparallel_hessian_fast_batched_parallel(SEXP xSEXP, SEXP datalistSEXP, SEXP X1SEXP, SEXP X2SEXP, SEXP batch_sizeSEXP) {
+RcppExport SEXP _crossratio_hessian_fast_batched_parallel(SEXP xSEXP, SEXP datalistSEXP, SEXP X1SEXP, SEXP X2SEXP, SEXP batch_sizeSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::RNGScope rcpp_rngScope_gen;
@@ -106,7 +106,7 @@ END_RCPP
 }
 // gradient_poly_fast
 arma::vec gradient_poly_fast(arma::colvec& x, const Rcpp::List& datalist, const arma::uvec& keep_idx, const arma::mat& X1, const arma::mat& X2);
-RcppExport SEXP _CRFparallel_gradient_poly_fast(SEXP xSEXP, SEXP datalistSEXP, SEXP keep_idxSEXP, SEXP X1SEXP, SEXP X2SEXP) {
+RcppExport SEXP _crossratio_gradient_poly_fast(SEXP xSEXP, SEXP datalistSEXP, SEXP keep_idxSEXP, SEXP X1SEXP, SEXP X2SEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::RNGScope rcpp_rngScope_gen;
@@ -121,7 +121,7 @@ END_RCPP
 }
 // hessian_poly_batched_parallel
 arma::mat hessian_poly_batched_parallel(arma::colvec& x, const Rcpp::List& datalist, const arma::uvec& keep_idx, const arma::mat& X1, const arma::mat& X2, int batch_size);
-RcppExport SEXP _CRFparallel_hessian_poly_batched_parallel(SEXP xSEXP, SEXP datalistSEXP, SEXP keep_idxSEXP, SEXP X1SEXP, SEXP X2SEXP, SEXP batch_sizeSEXP) {
+RcppExport SEXP _crossratio_hessian_poly_batched_parallel(SEXP xSEXP, SEXP datalistSEXP, SEXP keep_idxSEXP, SEXP X1SEXP, SEXP X2SEXP, SEXP batch_sizeSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::RNGScope rcpp_rngScope_gen;
@@ -137,7 +137,7 @@ END_RCPP
 }
 // row_kron
 arma::mat row_kron(const arma::mat& X, const arma::mat& Y);
-RcppExport SEXP _CRFparallel_row_kron(SEXP XSEXP, SEXP YSEXP) {
+RcppExport SEXP _crossratio_row_kron(SEXP XSEXP, SEXP YSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::RNGScope rcpp_rngScope_gen;
@@ -149,7 +149,7 @@ END_RCPP
 }
 // sdiag_cpp
 arma::vec sdiag_cpp(const arma::mat& A, int k);
-RcppExport SEXP _CRFparallel_sdiag_cpp(SEXP ASEXP, SEXP kSEXP) {
+RcppExport SEXP _crossratio_sdiag_cpp(SEXP ASEXP, SEXP kSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::RNGScope rcpp_rngScope_gen;
@@ -161,7 +161,7 @@ END_RCPP
 }
 // band_chol_cpp
 arma::mat band_chol_cpp(arma::mat B);
-RcppExport SEXP _CRFparallel_band_chol_cpp(SEXP BSEXP) {
+RcppExport SEXP _crossratio_band_chol_cpp(SEXP BSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::RNGScope rcpp_rngScope_gen;
@@ -172,7 +172,7 @@ END_RCPP
 }
 // riskset_fast
 arma::Mat<int> riskset_fast(arma::vec x, arma::vec y);
-RcppExport SEXP _CRFparallel_riskset_fast(SEXP xSEXP, SEXP ySEXP) {
+RcppExport SEXP _crossratio_riskset_fast(SEXP xSEXP, SEXP ySEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::RNGScope rcpp_rngScope_gen;
@@ -184,7 +184,7 @@ END_RCPP
 }
 // indgreater
 Rcpp::IntegerMatrix indgreater(Rcpp::NumericVector x);
-RcppExport SEXP _CRFparallel_indgreater(SEXP xSEXP) {
+RcppExport SEXP _crossratio_indgreater(SEXP xSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::RNGScope rcpp_rngScope_gen;
@@ -195,7 +195,7 @@ END_RCPP
 }
 // indless
 Rcpp::IntegerMatrix indless(Rcpp::NumericVector x);
-RcppExport SEXP _CRFparallel_indless(SEXP xSEXP) {
+RcppExport SEXP _crossratio_indless(SEXP xSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::RNGScope rcpp_rngScope_gen;
@@ -206,7 +206,7 @@ END_RCPP
 }
 // indequal
 Rcpp::IntegerMatrix indequal(Rcpp::NumericVector x);
-RcppExport SEXP _CRFparallel_indequal(SEXP xSEXP) {
+RcppExport SEXP _crossratio_indequal(SEXP xSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::RNGScope rcpp_rngScope_gen;
@@ -217,7 +217,7 @@ END_RCPP
 }
 // delta
 Rcpp::IntegerMatrix delta(Rcpp::NumericVector x, Rcpp::NumericVector y);
-RcppExport SEXP _CRFparallel_delta(SEXP xSEXP, SEXP ySEXP) {
+RcppExport SEXP _crossratio_delta(SEXP xSEXP, SEXP ySEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::RNGScope rcpp_rngScope_gen;
@@ -229,26 +229,26 @@ END_RCPP
 }
 
 static const R_CallMethodDef CallEntries[] = {
-    {"_CRFparallel_estimate_copula", (DL_FUNC) &_CRFparallel_estimate_copula, 9},
-    {"_CRFparallel_bernstein_estimator_vec", (DL_FUNC) &_CRFparallel_bernstein_estimator_vec, 6},
-    {"_CRFparallel_loglikC", (DL_FUNC) &_CRFparallel_loglikC, 4},
-    {"_CRFparallel_gradient_fast", (DL_FUNC) &_CRFparallel_gradient_fast, 4},
-    {"_CRFparallel_hessian_fast_batched", (DL_FUNC) &_CRFparallel_hessian_fast_batched, 5},
-    {"_CRFparallel_hessian_fast_batched_parallel", (DL_FUNC) &_CRFparallel_hessian_fast_batched_parallel, 5},
-    {"_CRFparallel_gradient_poly_fast", (DL_FUNC) &_CRFparallel_gradient_poly_fast, 5},
-    {"_CRFparallel_hessian_poly_batched_parallel", (DL_FUNC) &_CRFparallel_hessian_poly_batched_parallel, 6},
-    {"_CRFparallel_row_kron", (DL_FUNC) &_CRFparallel_row_kron, 2},
-    {"_CRFparallel_sdiag_cpp", (DL_FUNC) &_CRFparallel_sdiag_cpp, 2},
-    {"_CRFparallel_band_chol_cpp", (DL_FUNC) &_CRFparallel_band_chol_cpp, 1},
-    {"_CRFparallel_riskset_fast", (DL_FUNC) &_CRFparallel_riskset_fast, 2},
-    {"_CRFparallel_indgreater", (DL_FUNC) &_CRFparallel_indgreater, 1},
-    {"_CRFparallel_indless", (DL_FUNC) &_CRFparallel_indless, 1},
-    {"_CRFparallel_indequal", (DL_FUNC) &_CRFparallel_indequal, 1},
-    {"_CRFparallel_delta", (DL_FUNC) &_CRFparallel_delta, 2},
+    {"_crossratio_estimate_copula", (DL_FUNC) &_crossratio_estimate_copula, 9},
+    {"_crossratio_bernstein_estimator_vec", (DL_FUNC) &_crossratio_bernstein_estimator_vec, 6},
+    {"_crossratio_loglikC", (DL_FUNC) &_crossratio_loglikC, 4},
+    {"_crossratio_gradient_fast", (DL_FUNC) &_crossratio_gradient_fast, 4},
+    {"_crossratio_hessian_fast_batched", (DL_FUNC) &_crossratio_hessian_fast_batched, 5},
+    {"_crossratio_hessian_fast_batched_parallel", (DL_FUNC) &_crossratio_hessian_fast_batched_parallel, 5},
+    {"_crossratio_gradient_poly_fast", (DL_FUNC) &_crossratio_gradient_poly_fast, 5},
+    {"_crossratio_hessian_poly_batched_parallel", (DL_FUNC) &_crossratio_hessian_poly_batched_parallel, 6},
+    {"_crossratio_row_kron", (DL_FUNC) &_crossratio_row_kron, 2},
+    {"_crossratio_sdiag_cpp", (DL_FUNC) &_crossratio_sdiag_cpp, 2},
+    {"_crossratio_band_chol_cpp", (DL_FUNC) &_crossratio_band_chol_cpp, 1},
+    {"_crossratio_riskset_fast", (DL_FUNC) &_crossratio_riskset_fast, 2},
+    {"_crossratio_indgreater", (DL_FUNC) &_crossratio_indgreater, 1},
+    {"_crossratio_indless", (DL_FUNC) &_crossratio_indless, 1},
+    {"_crossratio_indequal", (DL_FUNC) &_crossratio_indequal, 1},
+    {"_crossratio_delta", (DL_FUNC) &_crossratio_delta, 2},
     {NULL, NULL, 0}
 };
 
-RcppExport void R_init_CRFparallel(DllInfo *dll) {
+RcppExport void R_init_crossratio(DllInfo *dll) {
     R_registerRoutines(dll, NULL, CallEntries, NULL, NULL);
     R_useDynamicSymbols(dll, FALSE);
 }

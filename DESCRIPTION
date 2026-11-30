@@ -1,4 +1,4 @@
-Package: CRFparallel
+Package: crossratio
 Type: Package
 Title: Estimation of the Cross-Ratio Function for Bivariate Survival Data
 Version: 0.1.0
@@ -28,8 +28,8 @@ LinkingTo:
   RcppArmadillo,
   RcppParallel
 SystemRequirements: GNU make
-URL: https://github.com/mbeynaerts/CRFparallel
-BugReports: https://github.com/mbeynaerts/CRFparallel/issues
+URL: https://github.com/mbeynaerts/crossratio
+BugReports: https://github.com/mbeynaerts/crossratio/issues
 Roxygen: list(markdown = TRUE)
 RoxygenNote: 8.0.0
 Config/build/compilation-database: true

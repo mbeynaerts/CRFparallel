@@ -7,6 +7,6 @@
 # * https://testthat.r-lib.org/articles/special-files.html
 
 library(testthat)
-library(CRFparallel)
+library(crossratio)
 
-test_check("CRFparallel")
+test_check("crossratio")

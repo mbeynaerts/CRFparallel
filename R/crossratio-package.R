@@ -15,6 +15,6 @@
 #' @import S7
 #' @importFrom Rcpp sourceCpp
 #' @importFrom RcppParallel RcppParallelLibs
-#' @useDynLib CRFparallel, .registration = TRUE
+#' @useDynLib crossratio, .registration = TRUE
 ## usethis namespace: end
 NULL

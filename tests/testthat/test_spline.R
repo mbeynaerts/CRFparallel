@@ -1,9 +1,9 @@
 test_that("spline control provides knot margin for spline construction", {
-  expect_identical(CRFparallel::spline.control()$knot.margin, 0.001)
+  expect_identical(crossratio::spline.control()$knot.margin, 0.001)
 })
 
 test_that("spline control provides initial smoothing parameters", {
-  expect_identical(CRFparallel::spline.control()$lambda.init, c(1, 1))
+  expect_identical(crossratio::spline.control()$lambda.init, c(1, 1))
 })
 
 test_that("risk sets count observations above both margins", {
@@ -18,12 +18,12 @@ test_that("risk sets count observations above both margins", {
     })
   )
 
-  expect_equal(CRFparallel:::riskset_fast(x, y), expected)
+  expect_equal(crossratio:::riskset_fast(x, y), expected)
 })
 
 test_that("spline penalties match constructed natural spline basis", {
   x <- seq(1, 10, length.out = 20)
-  obj <- CRFparallel:::construct_spline(
+  obj <- crossratio:::construct_spline(
     t = x,
     dim = 10,
     degree = 3,
@@ -35,7 +35,7 @@ test_that("spline penalties match constructed natural spline basis", {
 
 test_that("integrated spline penalty constructs without band chol failure", {
   x <- seq(1, 10, length.out = 20)
-  obj <- CRFparallel:::construct_spline(
+  obj <- crossratio:::construct_spline(
     t = x,
     dim = 10,
     degree = 3,
@@ -51,7 +51,7 @@ test_that("band helpers match mgcv", {
 
   A <- matrix(seq_len(20), 4, 5)
   for (k in -3:4) {
-    expect_equal(CRFparallel:::sdiag_cpp(A, k), mgcv::sdiag(A, k))
+    expect_equal(crossratio:::sdiag_cpp(A, k), mgcv::sdiag(A, k))
   }
 
   B <- matrix(0, 3, 6)
@@ -59,14 +59,14 @@ test_that("band helpers match mgcv", {
   B[2, 1:5] <- 0.5
   B[3, 1:4] <- 0.1
 
-  expect_equal(CRFparallel:::band_chol_cpp(B), mgcv::bandchol(B))
+  expect_equal(crossratio:::band_chol_cpp(B), mgcv::bandchol(B))
 })
 
 test_that("tensor penalties match tensor coefficient count", {
   x <- seq(1, 10, length.out = 20)
-  obj1 <- CRFparallel:::construct_spline(x, dim = 10)
-  obj2 <- CRFparallel:::construct_spline(x, dim = 10)
-  S <- CRFparallel:::construct_tensor_penalty(obj1, obj2)
+  obj1 <- crossratio:::construct_spline(x, dim = 10)
+  obj2 <- crossratio:::construct_spline(x, dim = 10)
+  S <- crossratio:::construct_tensor_penalty(obj1, obj2)
   ncoef <- ncol(obj1$X) * ncol(obj2$X)
 
   expect_equal(dim(S$S1), c(ncoef, ncoef))
@@ -78,8 +78,8 @@ test_that("CRFspline predict dispatches to S3 BSpline method", {
   b1 <- splines2::bSpline(x, degree = 3, intercept = TRUE, df = 6)
   b2 <- splines2::bSpline(x, degree = 3, intercept = TRUE, df = 6)
   coefficients <- seq_len(ncol(b1) * ncol(b2)) / 100
-  fit <- CRFparallel:::CRFspline(
-    model.matrix = CRFparallel:::row_kron(b2, b1),
+  fit <- crossratio:::CRFspline(
+    model.matrix = crossratio:::row_kron(b2, b1),
     idx = seq_along(coefficients),
     splines2_list = list(b1, b2),
     vcov = diag(length(coefficients)),
@@ -89,7 +89,7 @@ test_that("CRFspline predict dispatches to S3 BSpline method", {
     reml = 0,
     iterations = 1L,
     converged = TRUE,
-    call = quote(CRFparallel:::CRFspline())
+    call = quote(crossratio:::CRFspline())
   )
   new_data <- data.frame(t1 = c(2, 5), t2 = c(4, 8))
 

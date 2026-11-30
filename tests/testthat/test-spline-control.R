@@ -33,18 +33,18 @@ test_that("spline.control validates user-supplied knots", {
 test_that("user-supplied knots are used for the spline basis", {
   t <- seq(0.1, 0.9, length.out = 20)
   knots <- c(0, 0.25, 0.5, 0.75, 1)
-  obj <- CRFparallel:::construct_spline(t, dim = 7, degree = 3, knots = knots)
+  obj <- crossratio:::construct_spline(t, dim = 7, degree = 3, knots = knots)
   expect_equal(as.vector(attr(obj$X, "knots")), c(0.25, 0.5, 0.75))
   expect_equal(as.vector(attr(obj$X, "Boundary.knots")), c(0, 1))
 
   expect_error(
-    CRFparallel:::construct_spline(c(t, 1.5), dim = 7, degree = 3, knots = knots),
+    crossratio:::construct_spline(c(t, 1.5), dim = 7, degree = 3, knots = knots),
     "within the boundary knots"
   )
 })
 
 test_that("a basis without interior knots can be constructed", {
-  obj <- CRFparallel:::construct_spline(seq(1, 10, length.out = 20), dim = 4, degree = 3)
+  obj <- crossratio:::construct_spline(seq(1, 10, length.out = 20), dim = 4, degree = 3)
   expect_equal(ncol(obj$X), 4L)
   expect_length(attr(obj$X, "knots"), 0)
 })
@@ -53,7 +53,7 @@ test_that("the bs penalty equals the integrated squared derivative", {
   t <- seq(1, 10, length.out = 25)
   for (cfg in list(c(degree = 3, dim = 8), c(degree = 2, dim = 7))) {
     degree <- cfg[["degree"]]
-    obj <- CRFparallel:::construct_spline(
+    obj <- crossratio:::construct_spline(
       t, dim = cfg[["dim"]], degree = degree, type = "bs", scale = FALSE
     )
     knots <- c(

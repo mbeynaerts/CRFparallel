@@ -6,7 +6,7 @@ test_that("likelihood derivatives agree with prediction coefficient ordering", {
     event1 = 1,
     event2 = 1
   )
-  dat <- CRFparallel:::prepare_data(y)
+  dat <- crossratio:::prepare_data(y)
   RcppParallel::setThreadOptions(numThreads = 2)
   X1 <- cbind(1, y[, 1])
   X2 <- cbind(1, y[, 2]^2)
@@ -16,18 +16,18 @@ test_that("likelihood derivatives agree with prediction coefficient ordering", {
     (reference_loglik(y, X1, X2, beta + steps[, k]) -
       reference_loglik(y, X1, X2, beta - steps[, k])) / 2e-5
   }, numeric(1))
-  gradient <- function(b) CRFparallel:::gradient_fast(b, dat, X1, X2)
+  gradient <- function(b) crossratio:::gradient_fast(b, dat, X1, X2)
   expected.hessian <- vapply(seq_along(beta), function(k) {
     as.vector((gradient(beta + steps[, k]) - gradient(beta - steps[, k])) / 2e-5)
   }, numeric(length(beta)))
 
   expect_equal(
-    CRFparallel:::loglikC(beta, dat, X1, X2),
+    crossratio:::loglikC(beta, dat, X1, X2),
     reference_loglik(y, X1, X2, beta)
   )
   expect_equal(as.vector(gradient(beta)), expected.gradient, tolerance = 1e-7)
   for (kernel in c("hessian_fast_batched", "hessian_fast_batched_parallel")) {
-    H <- get(kernel, asNamespace("CRFparallel"))(beta, dat, X1, X2)
+    H <- get(kernel, asNamespace("crossratio"))(beta, dat, X1, X2)
     expect_equal(H, expected.hessian, tolerance = 1e-7, info = kernel)
   }
 })
@@ -37,7 +37,7 @@ test_that("tensor penalties act on the intended axes of column-major coefficient
   Sy <- diag(c(1, 2, 4))
   beta <- c(1, 3, 2, 5, 4, 6)
   B <- matrix(beta, 2, 3, byrow = FALSE)
-  S <- CRFparallel:::construct_tensor_penalty(
+  S <- crossratio:::construct_tensor_penalty(
     list(X = matrix(0, 1, 2), S = Sx),
     list(X = matrix(0, 1, 3), S = Sy)
   )
@@ -51,22 +51,22 @@ test_that("polynomial derivatives retain ordering in the shared Hessian worker",
     time1 = c(0.2, 0.8, 0.4, 1.1, 0.6),
     time2 = c(0.9, 0.3, 0.7, 0.5, 1.2), event1 = 1, event2 = 1
   )
-  dat <- CRFparallel:::prepare_data(y)
+  dat <- crossratio:::prepare_data(y)
   X1 <- outer(y[, 1], 0:3, `^`)
   X2 <- outer(y[, 2], 0:3, `^`)
-  idx <- CRFparallel:::keep_indices(3, 3)
+  idx <- crossratio:::keep_indices(3, 3)
   beta <- seq(-0.2, 0.15, length.out = 10)
   full <- numeric(16)
   full[idx + 1] <- beta
-  expected.gradient <- CRFparallel:::gradient_fast(full, dat, X1, X2)
-  expected.hessian <- CRFparallel:::hessian_fast_batched(full, dat, X1, X2)
+  expected.gradient <- crossratio:::gradient_fast(full, dat, X1, X2)
+  expected.hessian <- crossratio:::hessian_fast_batched(full, dat, X1, X2)
 
   expect_equal(
-    as.vector(CRFparallel:::gradient_poly_fast(beta, dat, idx, X1, X2)),
+    as.vector(crossratio:::gradient_poly_fast(beta, dat, idx, X1, X2)),
     as.vector(expected.gradient)[idx + 1]
   )
   expect_equal(
-    CRFparallel:::hessian_poly_batched_parallel(beta, dat, idx, X1, X2),
+    crossratio:::hessian_poly_batched_parallel(beta, dat, idx, X1, X2),
     expected.hessian[idx + 1, idx + 1]
   )
 })
@@ -76,19 +76,19 @@ test_that("polynomial prediction uses column-major coefficient ordering", {
   time2 <- c(0.9, 0.3, 0.7)
   X1 <- outer(time1, 0:2, `^`)
   X2 <- outer(time2, 0:2, `^`)
-  idx <- CRFparallel:::keep_indices(2, 1) + 1L
+  idx <- crossratio:::keep_indices(2, 1) + 1L
   coefficients <- c(0.5, 2, 3)
   full <- numeric(9)
   full[idx] <- coefficients
-  fit <- CRFparallel:::CRFpoly(
+  fit <- crossratio:::CRFpoly(
     method.args = list(degree = 2L, restrict_degree = 1L),
-    model.matrix = CRFparallel:::row_kron(X2, X1),
+    model.matrix = crossratio:::row_kron(X2, X1),
     idx = idx,
     vcov = diag(3),
     coefficients = coefficients,
     loglik = 0,
     converged = TRUE,
-    call = quote(CRFparallel:::CRFpoly())
+    call = quote(crossratio:::CRFpoly())
   )
   expected <- rowSums((X1 %*% matrix(full, 3, 3)) * X2)
 
@@ -106,7 +106,7 @@ test_that("jackknife matches direct deleted likelihood derivatives including row
     time2 = c(0.9, 0.3, 0.7, 0.5, 1.2),
     event1 = c(0, 1, 1, 1, 0), event2 = c(1, 1, 1, 0, 1)
   )
-  dat <- CRFparallel:::prepare_data(y)
+  dat <- crossratio:::prepare_data(y)
   prepared <- cbind(dat$X, dat$delta)
   X1 <- cbind(1, prepared[, 1])
   X2 <- cbind(1, prepared[, 2]^2)
@@ -125,7 +125,7 @@ test_that("jackknife matches direct deleted likelihood derivatives including row
   expected.meat <- n^2 * (n - 1) / n *
     crossprod(sweep(deleted, 2, colMeans(deleted)))
 
-  result <- CRFparallel:::jackknife_spline(beta, X1, X2, dat, bread)
+  result <- crossratio:::jackknife_spline(beta, X1, X2, dat, bread)
 
   expect_equal(result$score.variance, expected.meat, tolerance = 1e-7)
   expect_equal(result$vcov, bread %*% expected.meat %*% t(bread), tolerance = 1e-7)
@@ -138,8 +138,8 @@ test_that("deleting the only double event produces finite scores", {
     time1 = c(0.2, 0.8, 0.4), time2 = c(0.9, 0.3, 0.7),
     event1 = c(0, 1, 1), event2 = c(1, 1, 0)
   )
-  dat <- CRFparallel:::prepare_data(y)
-  result <- CRFparallel:::jackknife_spline(
+  dat <- crossratio:::prepare_data(y)
+  result <- crossratio:::jackknife_spline(
     c(-0.2, 0.3, -0.1, 0.15), cbind(1, dat$X[, 1]),
     cbind(1, dat$X[, 2]), dat, diag(4)
   )
@@ -149,13 +149,13 @@ test_that("deleting the only double event produces finite scores", {
 
 test_that("spline fits retain both covariances and final Hessians", {
   i <- seq_len(30)
-  y <- CRFparallel::biSurv(i / 15, ((i * 7) %% 31) / 15)
+  y <- crossratio::biSurv(i / 15, ((i * 7) %% 31) / 15)
   args <- list(
     object = y, method = "spline", control = list(dim = 5),
     fs.control = list(maxiter = 4), progress = FALSE
   )
   # Only 4 iterations: the non-convergence warning is expected here
-  fit <- function(...) suppressWarnings(CRFparallel::fit(...))
+  fit <- function(...) suppressWarnings(crossratio::fit(...))
 
   enabled <- do.call(fit, c(args, list(jackknife = TRUE)))
   disabled <- do.call(fit, c(args, list(jackknife = FALSE)))
@@ -166,7 +166,7 @@ test_that("spline fits retain both covariances and final Hessians", {
   expect_equal(dim(enabled@hessian), c(25L, 25L))
   expect_equal(dim(enabled@jackknife$vcov), c(25L, 25L))
   expect_equal(disabled@jackknife, list())
-  X <- CRFparallel:::row_kron(
+  X <- crossratio:::row_kron(
     enabled@splines2@splines2.y,
     enabled@splines2@splines2.x
   )

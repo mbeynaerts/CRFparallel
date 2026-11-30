@@ -2,66 +2,66 @@
 # Generator token: 10BE3573-1514-4C36-9D1C-5A225CD40393
 
 estimate_copula <- function(t1, t2, max_c, km1, km2, kmc, m, tau1, tau2) {
-    .Call(`_CRFparallel_estimate_copula`, t1, t2, max_c, km1, km2, kmc, m, tau1, tau2)
+    .Call(`_crossratio_estimate_copula`, t1, t2, max_c, km1, km2, kmc, m, tau1, tau2)
 }
 
 bernstein_estimator_vec <- function(s1, s2, m, tau1, tau2, copula) {
-    .Call(`_CRFparallel_bernstein_estimator_vec`, s1, s2, m, tau1, tau2, copula)
+    .Call(`_crossratio_bernstein_estimator_vec`, s1, s2, m, tau1, tau2, copula)
 }
 
 loglikC <- function(x, datalist, X1, X2) {
-    .Call(`_CRFparallel_loglikC`, x, datalist, X1, X2)
+    .Call(`_crossratio_loglikC`, x, datalist, X1, X2)
 }
 
 gradient_fast <- function(x, datalist, X1, X2) {
-    .Call(`_CRFparallel_gradient_fast`, x, datalist, X1, X2)
+    .Call(`_crossratio_gradient_fast`, x, datalist, X1, X2)
 }
 
 hessian_fast_batched <- function(x, datalist, X1, X2, batch_size = 1000L) {
-    .Call(`_CRFparallel_hessian_fast_batched`, x, datalist, X1, X2, batch_size)
+    .Call(`_crossratio_hessian_fast_batched`, x, datalist, X1, X2, batch_size)
 }
 
 hessian_fast_batched_parallel <- function(x, datalist, X1, X2, batch_size = 1000L) {
-    .Call(`_CRFparallel_hessian_fast_batched_parallel`, x, datalist, X1, X2, batch_size)
+    .Call(`_crossratio_hessian_fast_batched_parallel`, x, datalist, X1, X2, batch_size)
 }
 
 gradient_poly_fast <- function(x, datalist, keep_idx, X1, X2) {
-    .Call(`_CRFparallel_gradient_poly_fast`, x, datalist, keep_idx, X1, X2)
+    .Call(`_crossratio_gradient_poly_fast`, x, datalist, keep_idx, X1, X2)
 }
 
 hessian_poly_batched_parallel <- function(x, datalist, keep_idx, X1, X2, batch_size = 1000L) {
-    .Call(`_CRFparallel_hessian_poly_batched_parallel`, x, datalist, keep_idx, X1, X2, batch_size)
+    .Call(`_crossratio_hessian_poly_batched_parallel`, x, datalist, keep_idx, X1, X2, batch_size)
 }
 
 row_kron <- function(X, Y) {
-    .Call(`_CRFparallel_row_kron`, X, Y)
+    .Call(`_crossratio_row_kron`, X, Y)
 }
 
 sdiag_cpp <- function(A, k = 0L) {
-    .Call(`_CRFparallel_sdiag_cpp`, A, k)
+    .Call(`_crossratio_sdiag_cpp`, A, k)
 }
 
 band_chol_cpp <- function(B) {
-    .Call(`_CRFparallel_band_chol_cpp`, B)
+    .Call(`_crossratio_band_chol_cpp`, B)
 }
 
 riskset_fast <- function(x, y) {
-    .Call(`_CRFparallel_riskset_fast`, x, y)
+    .Call(`_crossratio_riskset_fast`, x, y)
 }
 
 indgreater <- function(x) {
-    .Call(`_CRFparallel_indgreater`, x)
+    .Call(`_crossratio_indgreater`, x)
 }
 
 indless <- function(x) {
-    .Call(`_CRFparallel_indless`, x)
+    .Call(`_crossratio_indless`, x)
 }
 
 indequal <- function(x) {
-    .Call(`_CRFparallel_indequal`, x)
+    .Call(`_crossratio_indequal`, x)
 }
 
 delta <- function(x, y) {
-    .Call(`_CRFparallel_delta`, x, y)
+    .Call(`_crossratio_delta`, x, y)
 }
 

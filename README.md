@@ -1,9 +1,9 @@
 
 <!-- README.md is generated from README.Rmd. Please edit that file -->
 
-# CRFparallel
+# crossratio
 
-CRFparallel estimates the **cross-ratio function** (CRF) of bivariate,
+crossratio estimates the **cross-ratio function** (CRF) of bivariate,
 possibly right-censored, survival times. The CRF describes how the
 dependence between two event times changes over time:
 
@@ -31,7 +31,7 @@ Install the development version from GitHub with:
 
 ``` r
 # install.packages("pak")
-pak::pak("mbeynaerts/CRFparallel")
+pak::pak("mbeynaerts/crossratio")
 ```
 
 ## Example
@@ -42,7 +42,7 @@ are censored by the same censoring time (univariate censoring), so all
 three estimators can be used.
 
 ``` r
-library(CRFparallel)
+library(crossratio)
 
 set.seed(2024)
 n <- 300

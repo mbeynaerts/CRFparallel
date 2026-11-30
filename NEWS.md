@@ -1,5 +1,6 @@
-# CRFparallel 0.1.0
+# crossratio 0.1.0
 
+* The package is renamed from CRFparallel to crossratio.
 * `fit()` is now the generic re-exported from the generics package, so it no
   longer masks (or is masked by) `generics::fit()` from tidymodels packages.
   Unknown arguments, such as misspelled argument names, are an error.

@@ -80,13 +80,13 @@ test_that("fit errors on unused arguments", {
 })
 
 test_that("fit is the re-exported generics::fit and dispatches for biSurv", {
-  expect_identical(CRFparallel::fit, generics::fit)
+  expect_identical(crossratio::fit, generics::fit)
   set.seed(31)
   y <- biSurv(rexp(30), rexp(30))
   user_env <- new.env(parent = baseenv())
   assign("y", y, envir = user_env)
   p <- evalq(generics::fit(y, progress = FALSE), user_env)
-  expect_true(S7::S7_inherits(p, CRFparallel:::CRFpoly))
+  expect_true(S7::S7_inherits(p, crossratio:::CRFpoly))
 })
 
 test_that("summary uses the requested confidence level", {

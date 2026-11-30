@@ -6,5 +6,5 @@ test_that("sym_ginv matches MASS::ginv for symmetric matrices", {
     1, 0, 1
   ), ncol = 3))
 
-  expect_equal(CRFparallel:::sym_ginv(A), MASS::ginv(A))
+  expect_equal(crossratio:::sym_ginv(A), MASS::ginv(A))
 })

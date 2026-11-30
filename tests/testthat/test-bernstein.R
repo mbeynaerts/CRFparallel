@@ -107,15 +107,15 @@ test_that("CRFbern validates its marginal Kaplan-Meier estimates", {
     copula = diag(3), time = cbind(c(1, 2, 3), c(2, 3, 4)), call = quote(f())
   )
   expect_error(
-    do.call(CRFparallel:::CRFbern, c(args, list(marginal_km = list(km, km))), quote = TRUE),
+    do.call(crossratio:::CRFbern, c(args, list(marginal_km = list(km, km))), quote = TRUE),
     "exactly 3"
   )
   expect_error(
-    do.call(CRFparallel:::CRFbern, c(args, list(marginal_km = list(km, km, 1))), quote = TRUE),
+    do.call(crossratio:::CRFbern, c(args, list(marginal_km = list(km, km, 1))), quote = TRUE),
     "survfit"
   )
   expect_s3_class(
-    do.call(CRFparallel:::CRFbern, c(args, list(marginal_km = list(km, km, km))), quote = TRUE),
-    "CRFparallel::CRFbern"
+    do.call(crossratio:::CRFbern, c(args, list(marginal_km = list(km, km, km))), quote = TRUE),
+    "crossratio::CRFbern"
   )
 })
